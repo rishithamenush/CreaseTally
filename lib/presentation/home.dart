@@ -276,7 +276,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         children: [
                           kicker(
                             active == null ? 'Matchday setup' : 'Open matchday',
-                            color: lime,
+                            color: mint,
                           ),
                           const SizedBox(height: 12),
                           FractionallySizedBox(
@@ -289,7 +289,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           const SizedBox(height: 20),
                           FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: lime,
+                              backgroundColor: mint,
                               foregroundColor: ink,
                             ),
                             onPressed: () => go(
@@ -417,7 +417,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             selectedIndex: tab,
             onDestinationSelected: (i) => setState(() => tab = i),
             backgroundColor: Colors.white,
-            indicatorColor: lime,
+            indicatorColor: mint,
             destinations: const [
               NavigationDestination(
                 icon: Icon(Icons.sports_cricket_outlined),

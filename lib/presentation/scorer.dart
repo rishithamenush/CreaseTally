@@ -273,12 +273,8 @@ class Scorer extends StatelessWidget {
                             delivery(runs: n, boundary: n == 4 || n == 6),
                           ),
                           style: FilledButton.styleFrom(
-                            backgroundColor: n == 6
-                                ? green
-                                : n == 4
-                                ? lime
-                                : Colors.white,
-                            foregroundColor: n == 6 ? Colors.white : ink,
+                            backgroundColor: n >= 4 ? mint : paleMint,
+                            foregroundColor: ink,
                             side: BorderSide(
                               color: n >= 4 ? Colors.transparent : line,
                             ),
@@ -346,18 +342,40 @@ class Scorer extends StatelessWidget {
                     ('Facing', card.facing),
                     ('Other end', card.other),
                   ])
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
+                    Container(
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: id.isNotEmpty && role == 'Facing'
+                            ? paleMint
+                            : null,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: Row(
                         children: [
                           SizedBox(
-                            width: 76,
-                            child: Text(
-                              role,
-                              style: TextStyle(
-                                color: role == 'Facing' ? green : muted,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            width: 74,
+                            child: Wrap(
+                              spacing: 3,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (role == 'Facing' && id.isNotEmpty)
+                                  const Icon(
+                                    Icons.sports_cricket,
+                                    size: 16,
+                                    color: green,
+                                  ),
+                                Text(
+                                  role,
+                                  style: TextStyle(
+                                    color: role == 'Facing' ? ink : muted,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           if (id.isNotEmpty) ...[
@@ -519,14 +537,34 @@ class Scorer extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  'Facing · ${book.name(card.facing)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: muted,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: paleMint,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.sports_cricket, size: 14, color: green),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          'Facing · ${book.name(card.facing)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Score Sans',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

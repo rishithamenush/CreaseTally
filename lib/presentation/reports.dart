@@ -13,7 +13,7 @@ Widget table(
   void Function(int)? select,
 }) => Container(
   clipBehavior: Clip.antiAlias,
-  decoration: ShapeDecoration(color: Colors.white, shape: panelShape),
+  decoration: ShapeDecoration(color: warmWhite, shape: panelShape),
   child: SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: DataTable(
@@ -25,7 +25,7 @@ Widget table(
       rows: [
         for (final (i, row) in cells.indexed)
           DataRow(
-            color: WidgetStatePropertyAll(i.isEven ? Colors.white : paper),
+            color: WidgetStatePropertyAll(i.isEven ? warmWhite : paper),
             onSelectChanged: select == null ? null : (_) => select(i),
             cells: [for (final value in row) DataCell(Text(value))],
           ),
@@ -243,7 +243,7 @@ class Report extends StatelessWidget {
       identityBanner(
         label: dateLabel(d['date']),
         title: d['name'],
-        symbol: const Icon(Icons.emoji_events_outlined, color: lime, size: 36),
+        symbol: const Icon(Icons.emoji_events_outlined, color: mint, size: 36),
       ),
       const SizedBox(height: 12),
       Text(

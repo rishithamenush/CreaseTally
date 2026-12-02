@@ -22,7 +22,7 @@ class MatchScoreboard extends StatelessWidget {
             summary.decided || summary.match['state'] == 'Abandoned'
                 ? 'Match result'
                 : 'Match score',
-            color: lime,
+            color: mint,
           ),
           for (final i in [0, 1])
             Padding(
@@ -33,7 +33,7 @@ class MatchScoreboard extends StatelessWidget {
                     width: 4,
                     height: 24,
                     decoration: BoxDecoration(
-                      color: i == 0 ? lime : coral,
+                      color: i == 0 ? mint : warmWhite,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -66,7 +66,10 @@ class MatchScoreboard extends StatelessWidget {
               summary.decided || !summary.live
                   ? summary.status
                   : 'Need ${chase!.target! - chase.total} from ${chase.limit * 6 - chase.balls} balls · Target ${chase.target}',
-              style: const TextStyle(color: lime, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: summary.live && !summary.decided ? lime : warmWhite,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ],

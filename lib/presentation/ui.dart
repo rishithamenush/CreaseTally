@@ -72,7 +72,7 @@ Widget panel(Widget child) => Container(
   margin: const EdgeInsets.only(bottom: 8),
   padding: const EdgeInsets.all(16),
   decoration: BoxDecoration(
-    color: Colors.white,
+    color: warmWhite,
     borderRadius: BorderRadius.circular(18),
     border: Border.all(color: line),
   ),
@@ -90,7 +90,7 @@ Widget tile(
 }) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
   child: Material(
-    color: Colors.white,
+    color: warmWhite,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: line),

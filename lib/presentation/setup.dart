@@ -256,7 +256,7 @@ class DayView extends StatelessWidget {
       identityBanner(
         label: dateLabel(d['date']),
         title: d['name'],
-        symbol: const Icon(Icons.calendar_month, color: lime, size: 34),
+        symbol: const Icon(Icons.calendar_month, color: mint, size: 34),
         subtitle:
             '${ids(d['squad']).length} players · ${ms.length} matches · ${d['closed'] ? 'Closed' : 'Open'}',
       ),

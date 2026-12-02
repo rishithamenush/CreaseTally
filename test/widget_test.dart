@@ -77,8 +77,13 @@ void main() {
     expect(find.text('6').hitTestable(), findsOneWidget);
     expect(find.text('Opposition · Green'), findsOneWidget);
     expect(find.text('Our team · Gold'), findsOneWidget);
+    expect(find.text('Facing · Alex'), findsOneWidget);
     for (final score in ['2', '4', '6', '0 · Dot', '1', '6']) {
       await press(find.widgetWithText(FilledButton, score));
+      if (score == '1') {
+        expect(find.text('Facing · Fury'), findsOneWidget);
+        expect(find.text('Facing · Alex'), findsNothing);
+      }
     }
     expect(find.text('19/0 (1.0 ov)'), findsOneWidget);
     await press(find.text('Undo last delivery'));

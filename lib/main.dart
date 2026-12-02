@@ -21,7 +21,7 @@ class CreaseTally extends StatelessWidget {
       dividerColor: line,
       navigationBarTheme: const NavigationBarThemeData(
         height: 68,
-        indicatorColor: lime,
+        indicatorColor: mint,
         backgroundColor: Colors.white,
       ),
       snackBarTheme: const SnackBarThemeData(
@@ -55,6 +55,8 @@ class CreaseTally extends StatelessWidget {
         seedColor: green,
         primary: green,
         surface: paper,
+        secondaryContainer: mint,
+        onSecondaryContainer: ink,
       ),
       scaffoldBackgroundColor: paper,
       appBarTheme: const AppBarTheme(

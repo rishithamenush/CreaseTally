@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 
 const ink = Color(0xff122939),
     green = Color(0xff125a59),
-    lime = Color(0xff95ebc8),
-    paper = Color(0xfff5f6f3),
+    mint = Color(0xff95ebc8),
+    lime = Color(0xffcaee83),
+    paleMint = Color(0xffdef4ea),
+    warmWhite = Color(0xfffffdf7),
+    paper = Color(0xfff7f5ee),
     muted = Color(0xff546875),
     coral = Color(0xfff7a380),
     line = Color(0xffdbe3e1);
 const boardGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xff152c40), Color(0xff16474d)],
+  colors: [Color(0xff102c31), Color(0xff164a48)],
 );
 TextStyle displayStyle(double size, {Color color = ink}) => TextStyle(
   fontFamily: 'Score Slab',
@@ -179,7 +182,7 @@ class ScoreSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: lime,
+                color: mint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: ink, size: 21),
@@ -231,7 +234,7 @@ Widget identityBanner({
             Text(
               label.toUpperCase(),
               style: const TextStyle(
-                color: lime,
+                color: mint,
                 letterSpacing: 1.35,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
