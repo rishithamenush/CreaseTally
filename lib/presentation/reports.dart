@@ -353,10 +353,24 @@ class _ProfileState extends State<Profile> {
       identityBanner(
         label: book.data['club'],
         title: book.name(id),
-        symbol: JerseyAvatar(id, book.name(id), size: 64),
+        symbol: PlayerAvatar(
+          slot: p['avatarSlot'],
+          photo: p['photo'],
+          size: 64,
+        ),
         subtitle: '${r.matches} matches · ${r.runs} runs',
       ),
-      const SizedBox(height: 18),
+      if (p['deleted'] != true)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: () => editPlayer(c, existing: p),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Edit player'),
+          ),
+        )
+      else
+        const SizedBox(height: 18),
       pick(
         'Matchday',
         day,
@@ -419,10 +433,6 @@ class _ProfileState extends State<Profile> {
           ],
       if (p['deleted'] != true) ...[
         heading('Roster details'),
-        OutlinedButton(
-          onPressed: () => editPlayer(c, existing: p),
-          child: const Text('Edit player'),
-        ),
         TextButton(
           onPressed: () async {
             if (await confirm(

@@ -40,6 +40,7 @@ class Book extends ChangeNotifier {
   Future<void> reload() async {
     final saved = await repository.read();
     validateBook(saved.data);
+    assignPlayerAvatars(rows(saved.data['players']));
     data = saved.data;
     revision = saved.revision;
     notifyListeners();
@@ -65,6 +66,7 @@ class Book extends ChangeNotifier {
       edit(draft);
       purgeExpired(draft);
       validateBook(draft);
+      assignPlayerAvatars(rows(draft['players']));
       if (_opened && !await repository.commit(revision, draft)) {
         await reload();
         throw StateError(

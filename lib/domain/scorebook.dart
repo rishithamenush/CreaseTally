@@ -4,6 +4,37 @@ import 'cricket.dart';
 
 RowData clone(RowData data) => jsonDecode(jsonEncode(data)) as RowData;
 
+const maxPlayerPhotoLength = 96 * 1024;
+
+// Older backups have no avatar assignment. Keep slots through renames, archive
+// and trash so changes elsewhere in the roster never change a player's face.
+int nextAvatarSlot(List<RowData> players) {
+  final used = {for (final p in players) p['avatarSlot']};
+  var slot = 0;
+  while (used.contains(slot)) {
+    slot++;
+  }
+  return slot;
+}
+
+void assignPlayerAvatars(List<RowData> players) {
+  final used = <int>{};
+  final unassigned = <RowData>[];
+  for (final player in players) {
+    final slot = player['avatarSlot'];
+    if (slot is! int || slot < 0 || !used.add(slot)) {
+      unassigned.add(player);
+    }
+  }
+  var next = 0;
+  for (final player in unassigned) {
+    while (used.contains(next)) {
+      next++;
+    }
+    player['avatarSlot'] = next++;
+  }
+}
+
 void validateBook(RowData data) {
   _validateActive(data);
   if (data['trash'] == null) {
@@ -84,6 +115,14 @@ void _validateActive(RowData data) {
           p['nickname'] is String &&
           p['archived'] is bool,
       'Invalid player',
+    );
+    final photo = p['photo'];
+    require(
+      photo == null ||
+          photo is String &&
+              photo.isNotEmpty &&
+              photo.length <= maxPlayerPhotoLength,
+      'Invalid player photo',
     );
   }
   for (final d in rows(data['days'])) {

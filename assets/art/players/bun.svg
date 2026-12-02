@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <title>CreaseTally club player avatar</title>
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#D9F2DE"/><stop offset="1" stop-color="#76B5A4"/>
+    </linearGradient>
+    <linearGradient id="skin" x1=".2" y1="0" x2=".8" y2="1">
+      <stop stop-color="#C88F70"/><stop offset="1" stop-color="#9C674E"/>
+    </linearGradient>
+    <linearGradient id="kit" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#327C73"/><stop offset=".72" stop-color="#174C4F"/><stop offset="1" stop-color="#10383D"/>
+    </linearGradient>
+    <clipPath id="round"><circle cx="80" cy="80" r="80"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)" transform="translate(160 0) scale(-1 1)">
+    <circle cx="80" cy="80" r="80" fill="url(#field)"/>
+    <circle cx="45" cy="31" r="16" fill="#372827"/><path fill="#67504A" d="M33 32q-2-12 12-14-10 5-8 14z"/>
+    <path id="shoulders" fill="url(#kit)" d="M-4 165c6-19 15-30 29-36l31-12 18-5 29 2 21 9c19 6 30 17 42 42z"/>
+    <path fill="#73BAA3" d="M2 151c8-10 17-18 27-21l21-8 4 3-23 10c-9 4-16 9-23 16zm117-29 8 3c12 4 21 11 28 20-10-8-19-13-29-16z"/>
+    <path fill="#D9EAAE" d="m24 137 17-8 2 1-15 9zm3 3 15-8 2 1-13 9z"/>
+    <path id="neck" fill="#986148" d="m62 91 37 1 2 18 7 7-17 21-32-15 3-15z"/>
+    <path fill="#8D543F" d="m62 96 37-4 1 15-9 12c-8 0-17-5-24-13z"/>
+    <path id="collar" fill="#123D41" d="m58 111 9 6 22 16 12-19 7-2 9 9-14 18-10-2-4 13-9-13-14-2-17-15z"/>
+    <path fill="#74B8A5" d="m57 113 7 4 24 17-5 3-23-16-7-4zm45 0 5-2 4 3-12 16-5 2z"/>
+    <path id="hair" fill="#283537" d="M47 53c-4 10-3 25 3 37l-1 8 6-2 5 8 5-16 40-38-10-18z"/>
+    <path id="face" fill="url(#skin)" d="M54 53c8-12 32-19 48-11 10 4 15 13 13 25l-1 8 3 10-4 4-1 10c-1 5-5 10-11 15-5 4-9 6-14 5-10-2-18-8-24-18l-5-11c-6 0-10-6-11-13-1-6 1-10 5-10l3 2z"/>
+    <path fill="#93624F" d="m54 53 48-11c7 3 11 7 12 13-11 0-23 3-34 10l-9 6-6-3-2 10-6 1-2-9-3-3zm8 37 6 7c6 10 15 16 26 18l10-3c-6 6-12 9-18 7-12-4-20-13-24-29z"/>
+    <path id="ear" fill="#B27A5D" d="M57 73c-5-6-9-3-8 3 0 6 4 11 8 11l4-3z"/>
+    <path fill="none" stroke="#9A5C47" stroke-width="1.8" stroke-linecap="round" d="M51 76c2-2 4 0 6 4l-2 2"/>
+    <path fill="#303B39" d="m51 55 18-2-6 10-2 13-4 1-2-8-6-3z"/>
+    <path id="brows" fill="#3C3831" d="M70 66q8-6 18-2l2 3-7-1-12 2zm28-4q6-5 13-3l2 2-8 1-7 2z"/>
+    <g id="eyes">
+      <path fill="#F7E9D4" d="M72 72q7-6 15-1-5 6-12 3zm28-4q5-5 11-2-3 6-9 5z"/>
+      <ellipse cx="81" cy="71.8" rx="2.6" ry="2.9" fill="#323D38"/>
+      <ellipse cx="106" cy="67.9" rx="2.2" ry="2.6" fill="#323D38"/>
+      <path fill="none" stroke="#494036" stroke-width="1.6" stroke-linecap="round" d="M72 72q7-6 15-1m13-3q5-5 11-2"/>
+    </g>
+    <path id="nose" fill="#9E634F" d="m94 67 3 7 6 9-2 3-7 1-3-2 7-2z"/>
+    <path fill="#DAA886" d="m96 72 5 9-2 1z"/>
+    <path id="jaw-shadow" fill="#93624F" d="M67 99q13 17 28 16l13-9q-9 15-19 13-15-3-22-20z"/>
+    <path id="mouth" fill="none" stroke="#774B3D" stroke-width="2" stroke-linecap="round" d="M83 93q9 4 19-3"/>
+    <path fill="#B97F62" d="M88 97q6 1 11-2-4 6-11 2z"/>
+
+<path fill="#3D2927" d="M45 74q-15-16-6-35 8-18 30-20 25-6 38 11l6 16q-6-8-13-10-11 14-29 20l-8 11-4 11-6-10z"/>
+<path fill="#665048" d="M42 54q-3-23 22-29-18 8-19 25 10-18 31-24-17 10-23 24-6 4-11 4z"/>
+<g fill="none" stroke="#34454A" stroke-width="2.3"><path d="m64 73 8-3m0 0q8-5 17-2l-1 7q-8 7-15 1zM98 65q6-5 15-3l-2 8q-5 5-12 1zm-9 4q5-5 10-2"/></g>
+<path fill="#F4D99B" d="M51 82q2-2 4 0 0 4-3 3z"/>
+  </g>
+</svg>

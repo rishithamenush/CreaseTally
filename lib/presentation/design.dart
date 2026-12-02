@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'club_portrait.dart';
 
 const ink = Color(0xff122939),
     green = Color(0xff125a59),
@@ -30,30 +34,98 @@ final panelShape = RoundedRectangleBorder(
   side: const BorderSide(color: line),
 );
 
+(Color, Color) _playerPalette(String id) {
+  const palettes = [
+    (Color(0xffbce8d9), Color(0xff155f5a)),
+    (Color(0xffffd7c3), Color(0xff944831)),
+    (Color(0xffd5ddfb), Color(0xff454c87)),
+    (Color(0xfff1e4ad), Color(0xff715a23)),
+  ];
+  return palettes[id.runes.fold<int>(0, (a, v) => (31 * a + v) & 0x7fffffff) %
+      palettes.length];
+}
+
+String _initials(String name) {
+  final words = name.trim().split(RegExp(r'\s+'));
+  if (words.first.isEmpty) {
+    return '';
+  }
+  return [
+    words.first.characters.first,
+    if (words.length > 1) words.last.characters.first,
+  ].join().toUpperCase();
+}
+
+class PlayerAvatar extends StatefulWidget {
+  const PlayerAvatar({
+    required this.slot,
+    this.photo,
+    this.size = 48,
+    super.key,
+  });
+
+  final int slot;
+  final String? photo;
+  final double size;
+
+  @override
+  State<PlayerAvatar> createState() => _PlayerAvatarState();
+}
+
+class _PlayerAvatarState extends State<PlayerAvatar> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _readPhoto();
+  }
+
+  @override
+  void didUpdateWidget(PlayerAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photo != widget.photo) {
+      _readPhoto();
+    }
+  }
+
+  void _readPhoto() {
+    final photo = widget.photo;
+    try {
+      _bytes = photo == null ? null : base64Decode(photo);
+    } on FormatException {
+      _bytes = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = ClubPortrait(widget.slot);
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: widget.size,
+        child: ClipOval(
+          child: _bytes == null
+              ? placeholder
+              : Image.memory(
+                  _bytes!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => placeholder,
+                ),
+        ),
+      ),
+    );
+  }
+}
+
 class JerseyAvatar extends StatelessWidget {
   const JerseyAvatar(this.id, this.name, {this.size = 48, super.key});
   final String id, name;
   final double size;
   @override
   Widget build(BuildContext context) {
-    final palettes = [
-      (const Color(0xffbce8d9), const Color(0xff155f5a)),
-      (const Color(0xffffd7c3), const Color(0xff944831)),
-      (const Color(0xffd5ddfb), const Color(0xff454c87)),
-      (const Color(0xfff1e4ad), const Color(0xff715a23)),
-    ];
-    final palette =
-        palettes[id.runes.fold<int>(0, (a, v) => (31 * a + v) & 0x7fffffff) %
-            palettes.length];
-    final words = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((v) => v.isNotEmpty)
-        .toList();
-    final initials = [
-      if (words.isNotEmpty) words.first.characters.first,
-      if (words.length > 1) words.last.characters.first,
-    ].join().toUpperCase();
+    final palette = _playerPalette(id);
+    final initials = _initials(name);
     return ExcludeSemantics(
       child: Container(
         width: size,

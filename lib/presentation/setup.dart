@@ -7,11 +7,42 @@ import 'ui.dart';
 import '../domain/match_summary.dart';
 import 'scorer.dart';
 import 'reports.dart';
+import 'player_photo.dart';
 
 Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
   String name = existing?['name'] ?? '',
       nick = existing?['nickname'] ?? '',
       error = '';
+  String? photo = existing?['photo'];
+  String photoError = '';
+  bool loadingPhoto = false;
+  final avatarSlot =
+      existing?['avatarSlot'] as int? ?? nextAvatarSlot(book.players);
+
+  Future<void> selectPhoto(BuildContext sheet, StateSetter update) async {
+    FocusScope.of(sheet).unfocus();
+    update(() {
+      loadingPhoto = true;
+      photoError = '';
+    });
+    String? chosen;
+    String failure = '';
+    try {
+      chosen = await pickPlayerPhoto();
+    } on FormatException catch (e) {
+      failure = e.message;
+    } catch (_) {
+      failure = 'Could not open this photo. Try another image.';
+    }
+    if (sheet.mounted) {
+      update(() {
+        photo = chosen ?? photo;
+        photoError = failure;
+        loadingPhoto = false;
+      });
+    }
+  }
+
   final ok = await showScoreSheet<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
@@ -22,9 +53,60 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Row(
+                children: [
+                  PlayerAvatar(slot: avatarSlot, photo: photo, size: 56),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      children: [
+                        TextButton.icon(
+                          icon: loadingPhoto
+                              ? const SizedBox.square(
+                                  dimension: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.add_photo_alternate_outlined),
+                          label: Text(
+                            loadingPhoto
+                                ? 'Preparing portrait…'
+                                : photo == null
+                                ? 'Add photo'
+                                : 'Change photo',
+                          ),
+                          onPressed: loadingPhoto
+                              ? null
+                              : () => selectPhoto(c, set),
+                        ),
+                        if (photo != null)
+                          IconButton(
+                            tooltip: 'Remove photo',
+                            icon: const Icon(Icons.no_photography_outlined),
+                            onPressed: loadingPhoto
+                                ? null
+                                : () => set(() {
+                                    photo = null;
+                                    photoError = '';
+                                  }),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (photoError.isNotEmpty)
+                Text(
+                  photoError,
+                  style: TextStyle(color: Theme.of(c).colorScheme.error),
+                ),
+              const SizedBox(height: 12),
               TextFormField(
                 initialValue: name,
-                autofocus: true,
+                autofocus: existing == null,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(labelText: 'Player name'),
                 onChanged: (s) => name = s,
@@ -51,23 +133,26 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
-              if (name.trim().isEmpty ||
-                  book.roster.any(
-                    (p) =>
-                        p['id'] != existing?['id'] &&
-                        p['name'].toLowerCase() == name.trim().toLowerCase() &&
-                        p['nickname'].toLowerCase() ==
-                            nick.trim().toLowerCase(),
-                  )) {
-                set(
-                  () => error =
-                      'Enter a name. Use a nickname to distinguish players with the same name.',
-                );
-                return;
-              }
-              Navigator.pop(c, true);
-            },
+            onPressed: loadingPhoto
+                ? null
+                : () {
+                    if (name.trim().isEmpty ||
+                        book.roster.any(
+                          (p) =>
+                              p['id'] != existing?['id'] &&
+                              p['name'].toLowerCase() ==
+                                  name.trim().toLowerCase() &&
+                              p['nickname'].toLowerCase() ==
+                                  nick.trim().toLowerCase(),
+                        )) {
+                      set(
+                        () => error =
+                            'Enter a name. Use a nickname to distinguish players with the same name.',
+                      );
+                      return;
+                    }
+                    Navigator.pop(c, true);
+                  },
             child: const Text('Save player'),
           ),
         ],
@@ -85,12 +170,20 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
         'name': name.trim(),
         'nickname': nick.trim(),
         'archived': false,
+        'avatarSlot': avatarSlot,
+        'photo': ?photo,
       });
     } else {
-      rows(b['players']).firstWhere((p) => p['id'] == id).addAll({
-        'name': name.trim(),
-        'nickname': nick.trim(),
-      });
+      final player = rows(b['players']).firstWhere((p) => p['id'] == id);
+      require(player['deleted'] != true, 'Player is no longer on the roster.');
+      player.addAll({'name': name.trim(), 'nickname': nick.trim()});
+      if (photo != existing['photo']) {
+        if (photo == null) {
+          player.remove('photo');
+        } else {
+          player['photo'] = photo;
+        }
+      }
     }
   });
   return saved ? id : null;

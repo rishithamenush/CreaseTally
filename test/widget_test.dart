@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:creasetally/main.dart';
 import 'package:creasetally/presentation/ui.dart';
 import 'package:creasetally/domain/cricket.dart';
@@ -5,8 +8,134 @@ import 'package:flutter/material.dart' hide Card;
 import 'package:creasetally/presentation/reports.dart';
 import 'package:creasetally/domain/unnamed_opposition.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:image/image.dart' as image;
+
+class _PhotoPicker extends FilePicker {
+  _PhotoPicker(this.file);
+  final PlatformFile file;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async {
+    expect(type, FileType.image);
+    return FilePickerResult([file]);
+  }
+}
 
 void main() {
+  testWidgets('Player photos can be added, shown in both views and removed', (
+    t,
+  ) async {
+    final before = book.data;
+    addTearDown(() => book.data = before);
+    book.data = {
+      'club': 'Club',
+      'players': [
+        {'id': 'p1', 'name': 'Alex Smith', 'nickname': '', 'archived': false},
+      ],
+      'days': <RowData>[],
+    };
+    final directory = Directory.systemTemp.createTempSync('player-photo-');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final photo = File('${directory.path}/photo.png');
+    photo.writeAsBytesSync(
+      image.encodePng(
+        image.fillRect(
+          image.Image(width: 400, height: 300),
+          x1: 245,
+          y1: 35,
+          x2: 305,
+          y2: 260,
+          color: image.ColorRgb8(146, 85, 58),
+        ),
+      ),
+    );
+    try {
+      final originalPicker = FilePicker.platform;
+      addTearDown(() => FilePicker.platform = originalPicker);
+    } on Error {
+      // Some headless runners do not register platform plugins.
+    }
+    FilePicker.platform = _PhotoPicker(
+      PlatformFile(
+        path: photo.path,
+        name: 'photo.png',
+        size: photo.lengthSync(),
+      ),
+    );
+    await t.pumpWidget(const CreaseTally(memory: true));
+    await t.pumpAndSettle();
+
+    Future<void> press(Finder target) async {
+      await t.tap(target);
+      await t.pumpAndSettle();
+    }
+
+    Finder avatarPhoto() => find.descendant(
+      of: find.byType(PlayerAvatar),
+      matching: find.byType(Image),
+    );
+    ImageProvider displayedPhoto() => t.widget<Image>(avatarPhoto()).image;
+    void expectDefaultPortrait() {
+      final portrait = t.widget<SvgPicture>(
+        find.descendant(
+          of: find.byType(PlayerAvatar),
+          matching: find.byType(SvgPicture),
+        ),
+      );
+      final loader = portrait.bytesLoader as SvgAssetLoader;
+      expect(loader.assetName, 'assets/art/default-player.svg');
+    }
+
+    await press(find.text('Roster'));
+    expectDefaultPortrait();
+    await press(find.text('Alex Smith'));
+    expectDefaultPortrait();
+    await press(find.text('Edit player'));
+    await t.runAsync(() => t.tap(find.text('Add photo')));
+    for (
+      var attempt = 0;
+      attempt < 50 && find.text('Change photo').evaluate().isEmpty;
+      attempt++
+    ) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Change photo'), findsOneWidget);
+    await press(find.text('Save player'));
+    final saved = image.decodeJpg(base64Decode(book.players.single['photo']));
+    expect([saved!.width, saved.height], [240, 240]);
+    expect(saved.getPixel(0, 0).g, closeTo(244, 3));
+    expect(saved.getPixel(120, 120).r, closeTo(146, 3));
+    expect(displayedPhoto(), isA<MemoryImage>());
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(displayedPhoto(), isA<MemoryImage>());
+    await press(find.text('Alex Smith'));
+    await press(find.text('Edit player'));
+    await press(find.byTooltip('Remove photo'));
+    await press(find.text('Save player'));
+    expect(book.players.single.containsKey('photo'), isFalse);
+    expectDefaultPortrait();
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Empty match centre opens squad setup', (t) async {
     await t.pumpWidget(const CreaseTally(memory: true));
     await t.pumpAndSettle();

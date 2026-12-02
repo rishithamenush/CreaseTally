@@ -33,6 +33,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       WidgetsBinding.instance.addObserver(this);
       book.addListener(scheduleExpiry);
     }
+    if (widget.memory) {
+      assignPlayerAvatars(book.players);
+    }
     loaded = widget.memory ? Future.value() : book.open();
   }
 
@@ -393,7 +396,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   p['archived'] ? 'Archived' : 'Player profile',
                   Icons.person_outline,
                   () => go(context, Profile(p['id'])),
-                  leading: JerseyAvatar(p['id'], book.name(p['id'])),
+                  leading: PlayerAvatar(
+                    key: ValueKey(p['id']),
+                    slot: p['avatarSlot'],
+                    photo: p['photo'],
+                  ),
                   trailing: deleteButton(
                     context,
                     'player',

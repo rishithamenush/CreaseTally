@@ -170,6 +170,8 @@ void permanentlyDelete(RowData book, String id) {
     )) {
       sibling['position']--;
     }
+  } else {
+    rows(book['players']).firstWhere((p) => p['id'] == id).remove('photo');
   }
   trash.removeWhere((e) => e['id'] == id);
   // Retain historical names wherever an active or recoverable scorecard needs them.
