@@ -41,3 +41,5 @@ The tests cover batting and bowling examples, over boundaries, legal and illegal
 The domain layer owns cricket rules, scorebook validation and match summaries. The application layer coordinates scorebook revisions and scoring commands through a repository interface. The data layer implements that interface using SQLite transactions. Flutter screens, delivery forms and the two-team scoreboard live in the presentation layer.
 
 Delete a game from its matchday, a whole matchday from History, or a player from Roster using the bin icon. Removing a roster player preserves their existing match figures.
+
+Open **Match centre → ⋮ → Recently deleted** to restore a match, matchday or roster player within 30 days, or choose **Delete permanently**. A deleted matchday includes its remaining matches. Restore the day first to recover a game deleted separately. Expiry uses the original deletion time, including after restoring a backup. Expired items are cleaned while the app runs or when it next opens.

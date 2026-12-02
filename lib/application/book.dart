@@ -1,3 +1,4 @@
+import '../domain/deletion.dart';
 import '../domain/unnamed_opposition.dart';
 import 'package:flutter/foundation.dart';
 import '../domain/cricket.dart';
@@ -33,6 +34,7 @@ class Book extends ChangeNotifier {
     await repository.open(data);
     await reload();
     _opened = true;
+    await cleanTrash();
   }
 
   Future<void> reload() async {
@@ -41,6 +43,15 @@ class Book extends ChangeNotifier {
     data = saved.data;
     revision = saved.revision;
     notifyListeners();
+  }
+
+  Future<void> cleanTrash() async {
+    if (!busy &&
+        deletedItems(
+          data,
+        ).any((e) => !DateTime.now().toUtc().isBefore(expiresAt(e)))) {
+      await change((_) {});
+    }
   }
 
   Future<void> change(void Function(RowData) edit) async {
@@ -52,6 +63,7 @@ class Book extends ChangeNotifier {
     try {
       final draft = clone(data);
       edit(draft);
+      purgeExpired(draft);
       validateBook(draft);
       if (_opened && !await repository.commit(revision, draft)) {
         await reload();

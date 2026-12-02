@@ -348,7 +348,7 @@ Widget matchTile(
               deleteButton(
                 c,
                 'match',
-                'Permanently delete game ${index + 1}, ${ids(m['names']).join(' vs ')}? Its deliveries and figures will be removed from all totals.',
+                'Delete game ${index + 1}, ${ids(m['names']).join(' vs ')}? Its deliveries and figures will be removed from all totals.',
                 (b) => deleteMatch(b, d, m['id']),
               ),
           ],

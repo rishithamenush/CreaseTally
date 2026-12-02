@@ -5,6 +5,65 @@ import 'cricket.dart';
 RowData clone(RowData data) => jsonDecode(jsonEncode(data)) as RowData;
 
 void validateBook(RowData data) {
+  _validateActive(data);
+  if (data['trash'] == null) {
+    return;
+  }
+  final trash = rows(data['trash']);
+  if (trash.isEmpty) {
+    return;
+  }
+  final full = clone(data);
+  final allDays = rows(full['days']);
+  final allPlayers = rows(full['players']);
+  final trashedIds = <String>{};
+  for (final entry in trash) {
+    final id = entry['id'], kind = entry['kind'];
+    require(
+      id is String &&
+          trashedIds.add(id) &&
+          ['Matchday', 'Match', 'Player'].contains(kind),
+      'Invalid deleted item',
+    );
+    require(DateTime.parse(entry['deletedAt']).isUtc, 'Invalid deletion date');
+    if (kind == 'Player') {
+      require(
+        allPlayers.any((p) => p['id'] == id && p['deleted'] == true) &&
+            entry['archived'] is bool &&
+            entry['name'] is String &&
+            entry['nickname'] is String,
+        'Invalid deleted player',
+      );
+      ids(entry['days']);
+    } else {
+      require(
+        entry['position'] is int &&
+            entry['position'] >= 0 &&
+            entry['payload']['id'] == id,
+        'Invalid deleted record',
+      );
+      if (kind == 'Matchday') {
+        allDays.add(clone(entry['payload']));
+      }
+    }
+  }
+  for (final entry in trash.where((e) => e['kind'] == 'Match')) {
+    final d = allDays.firstWhere((d) => d['id'] == entry['parent']);
+    final m = entry['payload'] as RowData;
+    rows(d['matches']).add(m);
+    final squad = ids(d['squad']);
+    for (final s in m['sides']) {
+      for (final id in ids(s)) {
+        if (!isUnnamedOpponent(id) && !squad.contains(id)) {
+          squad.add(id);
+        }
+      }
+    }
+  }
+  _validateActive(full);
+}
+
+void _validateActive(RowData data) {
   require(data['club'] is String, 'Missing club');
   final seen = <String>{};
   void unique(dynamic id) {

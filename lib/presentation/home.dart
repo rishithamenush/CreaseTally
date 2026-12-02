@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'recycle_bin.dart';
 import '../domain/deletion.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -19,13 +21,61 @@ class Home extends StatefulWidget {
   State<Home> createState() => _HomeState();
 }
 
-class _HomeState extends State<Home> {
+class _HomeState extends State<Home> with WidgetsBindingObserver {
+  Timer? expiryTimer;
   int tab = 0;
   late Future<void> loaded;
   @override
   void initState() {
     super.initState();
+    if (!widget.memory) {
+      WidgetsBinding.instance.addObserver(this);
+      book.addListener(scheduleExpiry);
+    }
     loaded = widget.memory ? Future.value() : book.open();
+  }
+
+  void scheduleExpiry() {
+    expiryTimer?.cancel();
+    if (book.busy) {
+      return;
+    }
+    final deadlines = deletedItems(book.data).map(expiresAt);
+    if (deadlines.isEmpty) {
+      return;
+    }
+    final earliest = deadlines.reduce((a, b) => a.isBefore(b) ? a : b);
+    expiryTimer = Timer(
+      earliest.difference(DateTime.now().toUtc()),
+      cleanExpired,
+    );
+  }
+
+  Future<void> cleanExpired() async {
+    try {
+      await book.cleanTrash();
+    } catch (e) {
+      expiryTimer?.cancel();
+      if (mounted) {
+        expiryTimer = Timer(const Duration(minutes: 1), cleanExpired);
+        notice('Could not clean the recycle bin. Retrying shortly.');
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      scheduleExpiry();
+    }
+  }
+
+  @override
+  void dispose() {
+    expiryTimer?.cancel();
+    book.removeListener(scheduleExpiry);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   Future<void> editClub() async {
@@ -67,7 +117,7 @@ class _HomeState extends State<Home> {
         final bytes = Uint8List.fromList(
           utf8.encode(
             jsonEncode({
-              'version': 1,
+              'version': deletedItems(book.data).isEmpty ? 1 : 2,
               'created': DateTime.now().toIso8601String(),
               'book': book.data,
             }),
@@ -91,7 +141,10 @@ class _HomeState extends State<Home> {
         return;
       }
       final envelope = jsonDecode(utf8.decode(f.files.single.bytes!));
-      require(envelope['version'] == 1, 'Unsupported backup version');
+      require(
+        [1, 2].contains(envelope['version']),
+        'Unsupported backup version',
+      );
       final data = envelope['book'] as RowData;
       validateBook(data);
       final count = rows(
@@ -168,9 +221,17 @@ class _HomeState extends State<Home> {
             actions: [
               PopupMenuButton<String>(
                 tooltip: 'Scorebook settings',
-                onSelected: (v) =>
-                    v == 'club' ? editClub() : backup(v == 'restore'),
+                onSelected: (v) {
+                  if (v == 'bin') {
+                    go(context, const RecycleBin());
+                  } else if (v == 'club') {
+                    editClub();
+                  } else {
+                    backup(v == 'restore');
+                  }
+                },
                 itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'bin', child: Text('Recently deleted')),
                   PopupMenuItem(value: 'club', child: Text('Edit club name')),
                   PopupMenuItem(value: 'backup', child: Text('Export backup')),
                   PopupMenuItem(
@@ -383,7 +444,7 @@ Widget dayTile(BuildContext c, RowData d, {bool allowDelete = false}) => tile(
       ? deleteButton(
           c,
           'matchday',
-          'Permanently delete ${d['name']} and its ${rows(d['matches']).length} matches? Their figures will be removed from all totals.',
+          'Move ${d['name']} and its ${rows(d['matches']).length} matches to Recently deleted? Their figures will be removed from all totals.',
           (b) => deleteMatchday(b, d['id']),
         )
       : null,

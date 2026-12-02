@@ -97,11 +97,22 @@ void main() {
         await reopened.change((b) => deleteRosterPlayer(b, 'a'));
         await reopened.reload();
         expect(rows(reopened.days.first['matches']), isEmpty);
-        expect(reopened.players.length, 3);
+        expect(reopened.roster.length, 3);
         expect(ids(reopened.days.first['squad']), isNot(contains('a')));
         await reopened.change((b) => deleteMatchday(b, 'day'));
         await reopened.reload();
         expect(reopened.days, isEmpty);
+        await reopened.change((b) => restoreDeleted(b, 'day'));
+        await reopened.change((b) => restoreDeleted(b, 'm'));
+        await reopened.change((b) => restoreDeleted(b, 'a'));
+        await reopened.reload();
+        expect(deletedItems(reopened.data), isEmpty);
+        expect(reopened.roster.length, 4);
+        expect(records(reopened.days, ['a'], matchday: true)['a']!.runs, 1);
+        expect(
+          rows(reopened.days.first['matches']).single['state'],
+          'Abandoned',
+        );
       } finally {
         await reopened.repository.close();
         await dir.delete(recursive: true);

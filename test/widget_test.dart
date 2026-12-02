@@ -324,6 +324,18 @@ void main() {
     await press(find.text('Delete'));
     expect(book.days, isEmpty);
     expect(book.roster.length, 3);
+    await press(find.byTooltip('Scorebook settings'));
+    await press(find.text('Recently deleted'));
+    await press(find.widgetWithText(TextButton, 'Restore').first);
+    expect(book.days.length, 1);
+    expect(records(book.days, squad, matchday: true)['Alex']!.runs, 2);
+    await press(find.widgetWithText(TextButton, 'Restore').first);
+    expect(book.roster.length, 4);
+    await press(find.widgetWithText(TextButton, 'Delete permanently').first);
+    await press(find.text('Cancel'));
+    await press(find.widgetWithText(TextButton, 'Delete permanently').first);
+    await press(find.widgetWithText(FilledButton, 'Delete permanently'));
+    expect(find.text('The recycle bin is empty.'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

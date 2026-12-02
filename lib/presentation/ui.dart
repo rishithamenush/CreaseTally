@@ -238,8 +238,15 @@ Widget deleteButton(
   tooltip: 'Delete $kind',
   icon: const Icon(Icons.delete_outline),
   onPressed: () async {
-    if (await confirm(c, 'Delete $kind?', detail, 'Delete')) {
-      await save(remove);
+    if (await confirm(
+      c,
+      'Delete $kind?',
+      '$detail You can restore it for 30 days.',
+      'Delete',
+    )) {
+      if (await save(remove)) {
+        notice('Moved to Recently deleted');
+      }
     }
   },
 );

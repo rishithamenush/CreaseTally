@@ -1,3 +1,4 @@
+import 'package:creasetally/domain/deletion.dart';
 import 'package:creasetally/domain/unnamed_opposition.dart';
 import 'dart:convert';
 import 'package:creasetally/domain/match_summary.dart';
@@ -15,6 +16,68 @@ Card start({int limit = 7, int? target}) => Card(
   'Owen',
 );
 void main() {
+  test(
+    'Recovery expires exactly at 30 days and parent purge includes child matches',
+    () {
+      final now = DateTime.utc(2026, 12, 2, 6);
+      RowData game(String id) => {
+        'id': id,
+        'names': ['Green', 'Gold'],
+        'sides': [
+          ['a', 'b'],
+          ['c', 'd'],
+        ],
+        'overs': 7,
+        'state': 'Live',
+        'innings': <RowData>[],
+        'revisions': <RowData>[],
+      };
+      final players = ['a', 'b', 'c', 'd'];
+      final b = <String, dynamic>{
+        'club': 'Club',
+        'players': [
+          for (final p in players)
+            {'id': p, 'name': p, 'nickname': '', 'archived': false},
+        ],
+        'days': [
+          {
+            'id': 'day',
+            'name': 'Rain day',
+            'date': '2026-12-02',
+            'closed': false,
+            'squad': [...players],
+            'matches': [
+              for (final id in ['one', 'two', 'three']) game(id),
+            ],
+          },
+        ],
+      };
+      deleteMatch(b, 'day', 'one', now: now);
+      deleteMatch(b, 'day', 'two', now: now);
+      restoreDeleted(
+        b,
+        'one',
+        now: now.add(recoveryPeriod).subtract(const Duration(microseconds: 1)),
+      );
+      expect(
+        () => restoreDeleted(b, 'two', now: now.add(recoveryPeriod)),
+        throwsFormatException,
+      );
+      expect(purgeExpired(b, now: now.add(recoveryPeriod)), isTrue);
+      expect(rows(dayIn(b, 'day')['matches']).map((m) => m['id']), [
+        'one',
+        'three',
+      ]);
+      deleteMatch(b, 'day', 'one', now: now);
+      deleteMatchday(b, 'day', now: now);
+      validateBook(b);
+      expect(() => restoreDeleted(b, 'one', now: now), throwsFormatException);
+      permanentlyDelete(b, 'day');
+      validateBook(b);
+      expect(deletedItems(b), isEmpty);
+    },
+  );
+
   for (final ourSide in [0, 1]) {
     test(
       'Unnamed opposition, our side bats ${ourSide == 0 ? "first" : "second"}',
