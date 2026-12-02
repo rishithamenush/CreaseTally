@@ -204,16 +204,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           appBar: AppBar(
             title: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: green,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.sports_cricket,
-                    color: lime,
-                    size: 19,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: SvgPicture.asset(
+                    'assets/art/creasetally-logo.svg',
+                    width: 36,
+                    height: 36,
+                    excludeFromSemantics: true,
                   ),
                 ),
                 const SizedBox(width: 9),

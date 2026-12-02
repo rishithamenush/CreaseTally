@@ -20,6 +20,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/art/creasetally-logo.svg
     - assets/art/matchday.svg
     - assets/fonts/LICENSE.txt
     - assets/fonts/NOTICE.txt
