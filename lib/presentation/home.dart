@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'recycle_bin.dart';
 import '../domain/deletion.dart';
 import 'dart:convert';
@@ -80,10 +81,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Future<void> editClub() async {
     var name = book.data['club'] as String;
-    final result = await showDialog<String>(
+    final result = await showScoreSheet<String>(
       context: context,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
+        builder: (c, set) => ScoreSheet(
+          icon: Icons.shield_outlined,
           title: const Text('Club name'),
           content: TextFormField(
             initialValue: name,
@@ -246,71 +248,72 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             0 => [
               const SizedBox(height: 16),
               kicker(dateLabel(DateTime.now().toIso8601String())),
-              const Text(
-                'Match centre',
-                style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -1.8,
-                  fontSize: 40,
-                  color: ink,
-                ),
-              ),
+              Text('Match centre', style: displayStyle(38)),
               const SizedBox(height: 18),
               Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: green,
+                  gradient: boardGradient,
                   borderRadius: BorderRadius.circular(24),
                 ),
-                child: CustomPaint(
-                  painter: PitchArt(),
-                  child: Padding(
-                    padding: const EdgeInsets.all(22),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        kicker(
-                          active == null ? 'Matchday setup' : 'Open matchday',
-                          color: lime,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FractionallySizedBox(
+                          widthFactor: .46,
+                          heightFactor: 1,
+                          child: SvgPicture.asset(
+                            'assets/art/matchday.svg',
+                            fit: BoxFit.contain,
+                            excludeFromSemantics: true,
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        FractionallySizedBox(
-                          widthFactor: .68,
-                          child: Text(
-                            active?['name'] ?? 'Start a new\nmatchday',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 32,
-                              height: 1.06,
-                              letterSpacing: -1.2,
-                              fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          kicker(
+                            active == null ? 'Matchday setup' : 'Open matchday',
+                            color: lime,
+                          ),
+                          const SizedBox(height: 12),
+                          FractionallySizedBox(
+                            widthFactor: .62,
+                            child: Text(
+                              active?['name'] ?? 'Start a new\nmatchday',
+                              style: displayStyle(30, color: Colors.white),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: lime,
-                            foregroundColor: ink,
+                          const SizedBox(height: 20),
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: lime,
+                              foregroundColor: ink,
+                            ),
+                            onPressed: () => go(
+                              context,
+                              active == null
+                                  ? const DaySetup()
+                                  : DayView(active['id']),
+                            ),
+                            icon: Icon(
+                              active == null ? Icons.add : Icons.arrow_forward,
+                            ),
+                            label: Text(
+                              active == null
+                                  ? 'Create matchday'
+                                  : 'Open matchday',
+                            ),
                           ),
-                          onPressed: () => go(
-                            context,
-                            active == null
-                                ? const DaySetup()
-                                : DayView(active['id']),
-                          ),
-                          icon: Icon(
-                            active == null ? Icons.add : Icons.arrow_forward,
-                          ),
-                          label: Text(
-                            active == null
-                                ? 'Create matchday'
-                                : 'Open matchday',
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
               if (active != null && recentLive != null) ...[
@@ -338,14 +341,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       Expanded(
                         child: Column(
                           children: [
-                            Text(
-                              '${item.$1}',
-                              style: const TextStyle(
-                                fontSize: 26,
-                                color: ink,
-                                fontWeight: FontWeight.w800,
-                              ),
+                            Icon(
+                              switch (item.$2) {
+                                'Matchdays' => Icons.calendar_month_outlined,
+                                'Matches' => Icons.sports_cricket_outlined,
+                                _ => Icons.groups_outlined,
+                              },
+                              color: green,
+                              size: 20,
                             ),
+                            const SizedBox(height: 5),
+                            Text('${item.$1}', style: displayStyle(26)),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
@@ -390,6 +396,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   p['archived'] ? 'Archived' : 'Player profile',
                   Icons.person_outline,
                   () => go(context, Profile(p['id'])),
+                  leading: JerseyAvatar(p['id'], book.name(p['id'])),
                   trailing: deleteButton(
                     context,
                     'player',

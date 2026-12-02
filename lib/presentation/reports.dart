@@ -11,21 +11,26 @@ Widget table(
   List<String> columns,
   List<List<String>> cells, {
   void Function(int)? select,
-}) => SingleChildScrollView(
-  scrollDirection: Axis.horizontal,
-  child: DataTable(
-    showCheckboxColumn: false,
-    columnSpacing: 18,
-    horizontalMargin: 8,
-    headingRowColor: const WidgetStatePropertyAll(Color(0xffebf1e6)),
-    columns: [for (final c in columns) DataColumn(label: Text(c))],
-    rows: [
-      for (final (i, row) in cells.indexed)
-        DataRow(
-          onSelectChanged: select == null ? null : (_) => select(i),
-          cells: [for (final value in row) DataCell(Text(value))],
-        ),
-    ],
+}) => Container(
+  clipBehavior: Clip.antiAlias,
+  decoration: ShapeDecoration(color: Colors.white, shape: panelShape),
+  child: SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: DataTable(
+      showCheckboxColumn: false,
+      columnSpacing: 18,
+      horizontalMargin: 14,
+      headingRowColor: const WidgetStatePropertyAll(Color(0xffd8eee6)),
+      columns: [for (final c in columns) DataColumn(label: Text(c))],
+      rows: [
+        for (final (i, row) in cells.indexed)
+          DataRow(
+            color: WidgetStatePropertyAll(i.isEven ? Colors.white : paper),
+            onSelectChanged: select == null ? null : (_) => select(i),
+            cells: [for (final value in row) DataCell(Text(value))],
+          ),
+      ],
+    ),
   ),
 );
 String status(Bat bat, bool ended) =>
@@ -235,8 +240,12 @@ class Report extends StatelessWidget {
       ),
     };
     return page('Matchday report', [
-      kicker(dateLabel(d['date'])),
-      heading(d['name']),
+      identityBanner(
+        label: dateLabel(d['date']),
+        title: d['name'],
+        symbol: const Icon(Icons.emoji_events_outlined, color: lime, size: 36),
+      ),
+      const SizedBox(height: 12),
       Text(
         '${ms.where((m) => m['state'] == 'Confirmed').length} confirmed · $playing in progress · ${ms.where((m) => m['state'] == 'Paused').length} paused · ${ms.where((m) => m['state'] == 'Abandoned').length} no result',
       ),
@@ -251,7 +260,17 @@ class Report extends StatelessWidget {
             for (final a in awards.entries)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text('${a.key}   ${a.value}'),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.workspace_premium_outlined,
+                      color: green,
+                      size: 21,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text('${a.key}   ${a.value}')),
+                  ],
+                ),
               ),
           ],
         ),
@@ -331,7 +350,13 @@ class _ProfileState extends State<Profile> {
         .map((d) => records([d], [id], matchday: day != 'All')[id]!.runs)
         .fold<int>(0, (a, b) => a > b ? a : b);
     return page('Player profile', [
-      heading(book.name(id)),
+      identityBanner(
+        label: book.data['club'],
+        title: book.name(id),
+        symbol: JerseyAvatar(id, book.name(id), size: 64),
+        subtitle: '${r.matches} matches · ${r.runs} runs',
+      ),
+      const SizedBox(height: 18),
       pick(
         'Matchday',
         day,

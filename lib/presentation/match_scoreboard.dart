@@ -12,7 +12,7 @@ class MatchScoreboard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: green,
+        gradient: boardGradient,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -29,6 +29,15 @@ class MatchScoreboard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Row(
                 children: [
+                  Container(
+                    width: 4,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: i == 0 ? lime : coral,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       summary.name(i).toLowerCase() ==
@@ -44,10 +53,7 @@ class MatchScoreboard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     summary.scoreLine(i),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: displayStyle(17, color: Colors.white),
                   ),
                 ],
               ),

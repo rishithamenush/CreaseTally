@@ -19,7 +19,7 @@ Future<RowData?> ballDialog(
   String? wicket = existing?['wicket'] ?? (wicketFirst ? 'Bowled' : null),
       fielder = existing?['fielder'];
   String out = existing?['dismissed'] ?? before.facing;
-  return showDialog<RowData>(
+  return showScoreSheet<RowData>(
     context: c,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, set) {
@@ -34,7 +34,8 @@ Future<RowData?> ballDialog(
                 n == 4 ||
                 n == 6 &&
                     (kind == 'Bat' || kind == 'No-ball' && source == 'Bat'));
-        return AlertDialog(
+        return ScoreSheet(
+          icon: Icons.sports_cricket,
           title: Text(
             existing == null ? 'Record delivery' : 'Correct delivery',
           ),
@@ -230,7 +231,7 @@ Future<RowData?> rulingDialog(
       faced = existing?['faced'] ?? false,
       cross = existing?['cross'] ?? false,
       credit = existing?['credit'] ?? false;
-  return showDialog<RowData>(
+  return showScoreSheet<RowData>(
     context: c,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, set) {
@@ -241,7 +242,8 @@ Future<RowData?> rulingDialog(
             reason.trim().isNotEmpty &&
             numbers.values.every((v) => v >= 0) &&
             numbers['charged']! <= numbers['batRuns']! + numbers['extra']!;
-        return AlertDialog(
+        return ScoreSheet(
+          icon: Icons.gavel_outlined,
           title: const Text('Umpire ruling'),
           content: SingleChildScrollView(
             child: Column(

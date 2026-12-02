@@ -68,10 +68,11 @@ class Scorer extends StatelessWidget {
     final previous = match['stopReason'] as String? ?? 'Rain';
     String reason = options.contains(previous) ? previous : 'Other',
         detail = options.contains(previous) ? '' : previous;
-    final answer = await showDialog<String>(
+    final answer = await showScoreSheet<String>(
       context: c,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
+        builder: (ctx, set) => ScoreSheet(
+          icon: Icons.cloud_outlined,
           title: Text(cancel ? 'Cancel this match?' : 'Pause play'),
           content: SingleChildScrollView(
             child: Column(
@@ -125,10 +126,11 @@ class Scorer extends StatelessWidget {
   Future<void> openInnings(BuildContext c, int side) async {
     final bat = ids(match['sides'][side]), bowl = bowlingLineup(match, side);
     var facing = bat.first, other = bat[1], bowler = bowl.first;
-    final yes = await showDialog<bool>(
+    final yes = await showScoreSheet<bool>(
       context: c,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, set) => AlertDialog(
+        builder: (ctx, set) => ScoreSheet(
+          icon: Icons.sports_cricket_outlined,
           title: Text(side == 0 ? 'Opening players' : 'Start the chase'),
           content: SingleChildScrollView(
             child: Column(
@@ -224,17 +226,21 @@ class Scorer extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: () async {
-                final side = await showDialog<int>(
+                final side = await showScoreSheet<int>(
                   context: c,
-                  builder: (ctx) => SimpleDialog(
+                  builder: (ctx) => ScoreSheet(
+                    icon: Icons.groups_outlined,
+                    actions: const [],
                     title: const Text('Which is our team?'),
-                    children: [
-                      for (final i in [0, 1])
-                        SimpleDialogOption(
-                          onPressed: () => Navigator.pop(ctx, i),
-                          child: Text(summary.name(i)),
-                        ),
-                    ],
+                    content: Column(
+                      children: [
+                        for (final i in [0, 1])
+                          SimpleDialogOption(
+                            onPressed: () => Navigator.pop(ctx, i),
+                            child: Text(summary.name(i)),
+                          ),
+                      ],
+                    ),
                   ),
                 );
                 if (side != null) {
@@ -267,10 +273,15 @@ class Scorer extends StatelessWidget {
                             delivery(runs: n, boundary: n == 4 || n == 6),
                           ),
                           style: FilledButton.styleFrom(
-                            backgroundColor: n >= 4
+                            backgroundColor: n == 6
                                 ? green
-                                : const Color(0xffe1ebdc),
-                            foregroundColor: n >= 4 ? Colors.white : ink,
+                                : n == 4
+                                ? lime
+                                : Colors.white,
+                            foregroundColor: n == 6 ? Colors.white : ink,
+                            side: BorderSide(
+                              color: n >= 4 ? Colors.transparent : line,
+                            ),
                             minimumSize: const Size(48, 54),
                           ),
                           child: Text(
@@ -298,6 +309,13 @@ class Scorer extends StatelessWidget {
                     'Umpire ruling',
                   ])
                     OutlinedButton(
+                      style: label == "Wicket"
+                          ? OutlinedButton.styleFrom(
+                              backgroundColor: coral,
+                              foregroundColor: ink,
+                              side: BorderSide.none,
+                            )
+                          : null,
                       onPressed: () async {
                         final event = label == 'Umpire ruling'
                             ? await rulingDialog(c, card)
@@ -342,6 +360,10 @@ class Scorer extends StatelessWidget {
                               ),
                             ),
                           ),
+                          if (id.isNotEmpty) ...[
+                            JerseyAvatar(id, book.name(id), size: 32),
+                            const SizedBox(width: 8),
+                          ],
                           Expanded(child: Text(book.name(id))),
                           if (id.isNotEmpty)
                             Text(
@@ -601,7 +623,7 @@ Widget ballChips(Iterable<Entry> entries) => entries.isEmpty
             Chip(
               backgroundColor: e.credit
                   ? const Color(0xffffe2cc)
-                  : const Color(0xffe9efdf),
+                  : const Color(0xffdff3eb),
               label: Text(e.chip == '0' ? 'Dot' : e.chip),
             ),
         ],

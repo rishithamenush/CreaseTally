@@ -12,10 +12,11 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
   String name = existing?['name'] ?? '',
       nick = existing?['nickname'] ?? '',
       error = '';
-  final ok = await showDialog<bool>(
+  final ok = await showScoreSheet<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
-      builder: (c, set) => AlertDialog(
+      builder: (c, set) => ScoreSheet(
+        icon: Icons.person_add_alt,
         title: Text(existing == null ? 'Add player' : 'Edit player'),
         content: SingleChildScrollView(
           child: Column(
@@ -252,10 +253,12 @@ class DayView extends StatelessWidget {
   Widget build(BuildContext c) => watch(() {
     final d = dayIn(book.data, id), ms = rows(d['matches']);
     return page('Matchday', [
-      kicker(dateLabel(d['date'])),
-      heading(d['name']),
-      Text(
-        '${ids(d['squad']).length} players · ${ms.length} matches · ${d['closed'] ? 'Closed' : 'Open'}',
+      identityBanner(
+        label: dateLabel(d['date']),
+        title: d['name'],
+        symbol: const Icon(Icons.calendar_month, color: lime, size: 34),
+        subtitle:
+            '${ids(d['squad']).length} players · ${ms.length} matches · ${d['closed'] ? 'Closed' : 'Open'}',
       ),
       const SizedBox(height: 16),
       if (!d['closed'])
@@ -337,10 +340,7 @@ Widget matchTile(
                 onTap: open,
                 child: Text(
                   'Game ${index + 1} · ${ids(m['names']).join(' vs ')}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 17,
-                  ),
+                  style: displayStyle(18),
                 ),
               ),
             ),
