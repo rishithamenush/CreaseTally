@@ -1,3 +1,4 @@
+import '../domain/deletion.dart';
 import '../domain/unnamed_opposition.dart';
 import 'package:flutter/material.dart';
 import '../domain/scorebook.dart';
@@ -51,7 +52,7 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
           FilledButton(
             onPressed: () {
               if (name.trim().isEmpty ||
-                  book.players.any(
+                  book.roster.any(
                     (p) =>
                         p['id'] != existing?['id'] &&
                         p['name'].toLowerCase() == name.trim().toLowerCase() &&
@@ -172,9 +173,8 @@ class _DaySetupState extends State<DaySetup> {
                   ids(
                     book.days.lastWhere((d) => d['id'] != widget.id)['squad'],
                   ).where(
-                    (id) => book.players.any(
-                      (p) => p['id'] == id && !p['archived'],
-                    ),
+                    (id) =>
+                        book.roster.any((p) => p['id'] == id && !p['archived']),
                   ),
                 );
               }),
@@ -260,7 +260,10 @@ class DayView extends StatelessWidget {
       const SizedBox(height: 16),
       if (!d['closed'])
         action('New match this day', Icons.add, () async {
-          if (ids(d['squad']).length < 2) {
+          if (book.roster
+                  .where((p) => ids(d['squad']).contains(p['id']))
+                  .length <
+              2) {
             notice('Select at least two players for your team.');
             go(c, DaySetup(id: id));
           } else {
@@ -274,7 +277,8 @@ class DayView extends StatelessWidget {
             'Create the first match to choose sides and opening players.',
           ),
         ),
-      for (final (i, m) in ms.indexed) matchTile(c, id, i, m),
+      for (final (i, m) in ms.indexed)
+        matchTile(c, id, i, m, allowDelete: true),
       heading('Matchday report'),
       tile(
         'Day totals & leaders',
@@ -291,8 +295,10 @@ class DayView extends StatelessWidget {
         ),
         TextButton(
           onPressed: () async {
-            if (ms.any((m) => m['state'] == 'Live')) {
-              notice('Confirm or abandon unfinished matches before closing.');
+            if (ms.any((m) => m['state'] == 'Live' || m['state'] == 'Paused')) {
+              notice(
+                'Finish or cancel live and paused matches before closing the day.',
+              );
               return;
             }
             if (await confirm(
@@ -311,19 +317,41 @@ class DayView extends StatelessWidget {
   });
 }
 
-Widget matchTile(BuildContext c, String d, int index, RowData m) {
+Widget matchTile(
+  BuildContext c,
+  String d,
+  int index,
+  RowData m, {
+  bool allowDelete = false,
+}) {
   final summary = MatchSummary(m);
   void open() => go(c, Scorer(d, m['id']));
   return panel(
     Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          onTap: open,
-          child: Text(
-            'Game ${index + 1} · ${ids(m['names']).join(' vs ')}',
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: open,
+                child: Text(
+                  'Game ${index + 1} · ${ids(m['names']).join(' vs ')}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ),
+            if (allowDelete)
+              deleteButton(
+                c,
+                'match',
+                'Permanently delete game ${index + 1}, ${ids(m['names']).join(' vs ')}? Its deliveries and figures will be removed from all totals.',
+                (b) => deleteMatch(b, d, m['id']),
+              ),
+          ],
         ),
         for (final i in [0, 1])
           Text('${summary.name(i)} · ${summary.scoreLine(i)}'),
@@ -355,6 +383,9 @@ class _MatchSetupState extends State<MatchSetup> {
   final names = ['Our team', 'Opposition'];
   final teams = [<String>{}, <String>{}];
   int first = 0;
+  Iterable<String> get available => ids(
+    dayIn(book.data, widget.day)['squad'],
+  ).where((id) => book.roster.any((p) => p['id'] == id));
   String limit = '7';
   bool unnamed = true;
   String oppositionSize = '';
@@ -364,7 +395,7 @@ class _MatchSetupState extends State<MatchSetup> {
     final d = dayIn(book.data, widget.day);
     final m = rows(d['matches']).lastOrNull;
     if (m == null) {
-      teams[0].addAll(ids(d['squad']));
+      teams[0].addAll(available);
     }
     if (m != null) {
       unnamed = m['unnamedOpposition'] == true;
@@ -376,7 +407,7 @@ class _MatchSetupState extends State<MatchSetup> {
         if (i == 1 && unnamed) {
           oppositionSize = ids(m['sides'][previous]).length.toString();
         } else {
-          teams[i].addAll(ids(m['sides'][previous]));
+          teams[i].addAll(ids(m['sides'][previous]).where(available.contains));
         }
       }
       limit = m['overs'].toString();
@@ -433,7 +464,7 @@ class _MatchSetupState extends State<MatchSetup> {
           Wrap(
             spacing: 6,
             children: [
-              for (final id in ids(dayIn(book.data, widget.day)['squad']))
+              for (final id in available)
                 FilterChip(
                   label: Text(book.name(id)),
                   selected: teams[i].contains(id),

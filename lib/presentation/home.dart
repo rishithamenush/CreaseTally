@@ -1,3 +1,4 @@
+import '../domain/deletion.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -137,9 +138,9 @@ class _HomeState extends State<Home> {
             active = days.where((d) => !d['closed']).firstOrNull;
         final recentLive = active == null
             ? null
-            : rows(
-                active['matches'],
-              ).where((m) => m['state'] == 'Live').lastOrNull;
+            : rows(active['matches'])
+                  .where((m) => m['state'] == 'Live' || m['state'] == 'Paused')
+                  .lastOrNull;
         final allMatches = days.fold<int>(
           0,
           (n, d) => n + rows(d['matches']).length,
@@ -269,7 +270,7 @@ class _HomeState extends State<Home> {
                       (days.length, 'Matchdays'),
                       (allMatches, 'Matches'),
                       (
-                        book.players.where((p) => !p['archived']).length,
+                        book.roster.where((p) => !p['archived']).length,
                         'Players',
                       ),
                     ])
@@ -316,18 +317,24 @@ class _HomeState extends State<Home> {
                 () => editPlayer(context),
               ),
               const SizedBox(height: 12),
-              if (book.players.isEmpty)
+              if (book.roster.isEmpty)
                 panel(
                   const Text(
                     'Add your teammates once, then select them for each matchday.',
                   ),
                 ),
-              for (final p in book.players)
+              for (final p in book.roster)
                 tile(
                   book.name(p['id']),
                   p['archived'] ? 'Archived' : 'Player profile',
                   Icons.person_outline,
                   () => go(context, Profile(p['id'])),
+                  trailing: deleteButton(
+                    context,
+                    'player',
+                    'Remove ${book.name(p['id'])} from the roster? Existing scorecards keep this player’s name and figures.',
+                    (b) => deleteRosterPlayer(b, p['id']),
+                  ),
                 ),
             ],
             _ => [
@@ -338,7 +345,7 @@ class _HomeState extends State<Home> {
                     'Saved matchdays and their scorecards appear here.',
                   ),
                 ),
-              for (final d in days) dayTile(context, d),
+              for (final d in days) dayTile(context, d, allowDelete: true),
             ],
           }),
           bottomNavigationBar: NavigationBar(
@@ -367,9 +374,17 @@ class _HomeState extends State<Home> {
   );
 }
 
-Widget dayTile(BuildContext c, RowData d) => tile(
+Widget dayTile(BuildContext c, RowData d, {bool allowDelete = false}) => tile(
   d['name'],
   '${dateLabel(d['date'])} · ${rows(d['matches']).length} matches · ${d['closed'] ? 'Closed' : 'Open'}',
   Icons.calendar_today_outlined,
   () => go(c, DayView(d['id'])),
+  trailing: allowDelete
+      ? deleteButton(
+          c,
+          'matchday',
+          'Permanently delete ${d['name']} and its ${rows(d['matches']).length} matches? Their figures will be removed from all totals.',
+          (b) => deleteMatchday(b, d['id']),
+        )
+      : null,
 );

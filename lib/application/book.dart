@@ -16,6 +16,7 @@ class Book extends ChangeNotifier {
   int revision = 0;
   bool busy = false;
   List<RowData> get players => rows(data['players']);
+  Iterable<RowData> get roster => players.where((p) => p['deleted'] != true);
   List<RowData> get days => rows(data['days']);
   String name(String id) {
     if (id.isEmpty) {

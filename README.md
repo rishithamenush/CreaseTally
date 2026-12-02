@@ -16,10 +16,12 @@ To create an installable development APK, run `flutter build apk --debug`. Flutt
 ## Score a matchday
 
 1. Choose **Create matchday**. Name the day and select attending players. **Add player** saves a name for future days.
-2. Choose **New match this day**, select your playing team, set the overs and choose who bats first. With **Opposition names unknown** enabled, enter their player count if it differs from yours. The scorer numbers their batters and groups their bowling figures. Switch this option off to select a named opposition lineup.
+2. Choose **New match this day**, select your playing team, set the overs and choose who bats first. With **Opposition names unknown** enabled, enter their player count if it differs from yours. The scorer numbers their batters and shows their bowling figures separately for each over. Switch this option off to select a named opposition lineup.
 3. Choose the opening players for each named side. On the matchday, choose **Start scoring** for a new game or **Add score** for a live game. Inside the match, the **Add score** keypad sits immediately below both team totals. Tap a run value for each ordinary delivery. Use **Wide**, **No-ball**, **Extras**, **Wicket** or **More** for other outcomes. The score and facing batter stay in the live header.
 4. Select your next bowler after six legal balls. Unnamed opposition bowling continues automatically. At the innings break, start the chase. **Confirm result** includes the match in player and day totals. Choose **View result** on the matchday to reopen both teams’ final scores, overs and winning margin.
 5. Open **Day totals & leaders** or start another game using the previous lineups. Closing the matchday keeps its results in **History**.
+
+For rain or another stoppage, open **Match options (⋮)** and choose **Pause play**. **Resume scoring** returns to the same delivery. Choose **Cancel match** to end with no result and record the reason. The partial card and player figures remain in history. Matchday leaderboards include every game with recorded play, including no results. Career totals use confirmed matches.
 
 **Undo last delivery** restores the previous ends and counters. Use the edit button in delivery history for earlier corrections. The scorer previews reassigned deliveries and prompts for re-entry if later events cannot be replayed. Confirm the revised result to update official totals.
 
@@ -37,3 +39,5 @@ The tests cover batting and bowling examples, over boundaries, legal and illegal
 ## Project structure
 
 The domain layer owns cricket rules, scorebook validation and match summaries. The application layer coordinates scorebook revisions and scoring commands through a repository interface. The data layer implements that interface using SQLite transactions. Flutter screens, delivery forms and the two-team scoreboard live in the presentation layer.
+
+Delete a game from its matchday, a whole matchday from History, or a player from Roster using the bin icon. Removing a roster player preserves their existing match figures.

@@ -5,6 +5,7 @@ import '../domain/cricket.dart';
 import 'ui.dart';
 import '../domain/scorebook.dart';
 import 'setup.dart';
+import '../domain/match_summary.dart';
 
 Widget table(
   List<String> columns,
@@ -29,9 +30,16 @@ Widget table(
 );
 String status(Bat bat, bool ended) =>
     !bat.entered ? 'Did not bat' : bat.out ?? (ended ? 'Not out' : 'Batting');
-List<Widget> inningsWidgets(BuildContext c, Card card, {required bool ended}) {
+List<Widget> inningsWidgets(
+  BuildContext c,
+  Card card, {
+  required bool ended,
+  required bool byOver,
+}) {
   final bats = card.batting.entries.toList(),
-      bowls = card.bowling.entries.toList();
+      bowls = card.bowling.entries
+          .where((b) => b.value.deliveries > 0)
+          .toList();
   return [
     kicker('Batting'),
     table(
@@ -58,38 +66,73 @@ List<Widget> inningsWidgets(BuildContext c, Card card, {required bool ended}) {
         card.extras.entries.map((x) => '${x.key} ${x.value}').join(' · '),
       ),
     ),
-    kicker('Bowling'),
-    table(
-      ['Player', 'Overs', 'M', 'Runs', 'W', 'Econ'],
-      [
-        for (final b in bowls)
-          [
-            book.name(b.key),
-            b.value.deliveries == 0 ? 'Did not bowl' : overs(b.value.balls),
-            '${b.value.maidens}',
-            '${b.value.runs}',
-            '${b.value.wickets}',
-            rate(6 * b.value.runs, b.value.balls),
-          ],
-      ],
-      select: isUnnamedOpponent(bowls.first.key)
-          ? null
-          : (i) => go(c, Profile(bowls[i].key)),
-    ),
+    kicker(byOver ? 'Bowling by over' : 'Bowling'),
+    if (bowls.isEmpty)
+      const Text('No deliveries yet.')
+    else if (byOver)
+      table(
+        ['Over', 'Bowler', 'Overs', 'M', 'Runs', 'W', 'Econ'],
+        [
+          for (final over in card.bowlingOvers)
+            [
+              over.number.toString(),
+              overBowlerName(over),
+              overs(over.balls),
+              '${over.maidens}',
+              '${over.runs}',
+              '${over.wickets}',
+              rate(6 * over.runs, over.balls),
+            ],
+        ],
+        select: isUnnamedOpponent(bowls.first.key)
+            ? null
+            : (i) => go(c, Profile(card.bowlingOvers[i].bowler)),
+      )
+    else
+      table(
+        ['Player', 'Overs', 'M', 'Runs', 'W', 'Econ'],
+        [
+          for (final b in bowls)
+            [
+              book.name(b.key),
+              overs(b.value.balls),
+              '${b.value.maidens}',
+              '${b.value.runs}',
+              '${b.value.wickets}',
+              rate(6 * b.value.runs, b.value.balls),
+            ],
+        ],
+        select: isUnnamedOpponent(bowls.first.key)
+            ? null
+            : (i) => go(c, Profile(bowls[i].key)),
+      ),
   ];
 }
 
+String overBowlerName(BowlingOver over) => isUnnamedOpponent(over.bowler)
+    ? 'Bowler ${over.number}'
+    : book.name(over.bowler);
+
 String scoreText(RowData m, List<Card> cs) => [
   'CreaseTally · ${ids(m['names']).join(' vs ')}',
-  '${m['state']} · ${resultText(m, cs)}',
+  if (m['state'] == 'Paused' || m['state'] == 'Abandoned')
+    resultText(m, cs)
+  else
+    '${m['state']} · ${resultText(m, cs)}',
   for (final (i, c) in cs.indexed) ...[
     '\n${m['names'][i]}  ${c.score} (${overs(c.balls)} overs)',
     for (final b in c.batting.entries)
-      '${book.name(b.key)}  ${b.value.runs} (${b.value.balls}) · ${status(b.value, c.finished)}',
+      '${book.name(b.key)}  ${b.value.runs} (${b.value.balls}) · ${status(b.value, c.finished || m['state'] == 'Abandoned')}',
     c.extras.entries.map((x) => '${x.key} ${x.value}').join(', '),
-    'Bowling',
-    for (final b in c.bowling.entries.where((e) => e.value.deliveries > 0))
-      '${book.name(b.key)}  ${b.value.wickets}/${b.value.runs} (${overs(b.value.balls)})',
+    if (ourTeamIndex(m) == i || isUnnamedOpponent(c.bowling.keys.first)) ...[
+      'Bowling by over',
+      for (final over in c.bowlingOvers)
+        'Over ${over.number} · ${overBowlerName(over)}  ${over.wickets}/${over.runs} (${overs(over.balls)})',
+    ] else ...[
+      'Bowling',
+      for (final b in c.bowling.entries.where((e) => e.value.deliveries > 0))
+        '${book.name(b.key)}  ${b.value.wickets}/${b.value.runs} (${overs(b.value.balls)})',
+    ],
   ],
 ].join('\n');
 List<String> batRow(Record r) => [
@@ -152,10 +195,10 @@ class Report extends StatelessWidget {
   Widget build(BuildContext c) => watch(() {
     final d = dayIn(book.data, day),
         ms = rows(d['matches']),
-        stats = records([d], ids(d['squad']));
+        stats = records([d], ids(d['squad']), matchday: true);
     final ordered = stats.keys.toList()
       ..sort((a, b) => stats[b]!.runs.compareTo(stats[a]!.runs));
-    final bowling = stats.keys.toList()
+    final bowling = stats.keys.where((id) => stats[id]!.bowled > 0).toList()
       ..sort((a, b) => stats[b]!.wickets.compareTo(stats[a]!.wickets));
     final playing = ms.where((m) => m['state'] == 'Live').length;
     String leaders(
@@ -195,7 +238,10 @@ class Report extends StatelessWidget {
       kicker(dateLabel(d['date'])),
       heading(d['name']),
       Text(
-        '${ms.where((m) => m['state'] == 'Confirmed').length} confirmed · $playing in progress',
+        '${ms.where((m) => m['state'] == 'Confirmed').length} confirmed · $playing in progress · ${ms.where((m) => m['state'] == 'Paused').length} paused · ${ms.where((m) => m['state'] == 'Abandoned').length} no result',
+      ),
+      const Text(
+        'Day totals include all recorded play, including unfinished and no-result games.',
       ),
       heading('Day leaders'),
       panel(
@@ -242,6 +288,7 @@ class Report extends StatelessWidget {
         onPressed: () => Share.share(
           [
             d['name'],
+            'Day totals include all recorded play.',
             ...awards.entries.map((a) => '${a.key}: ${a.value}'),
             '\nBatting · ${batHeaders.join(' / ')}',
             for (final id in ordered)
@@ -279,9 +326,9 @@ class _ProfileState extends State<Profile> {
                   !date.isBefore(range!.start) &&
                       date.isBefore(range!.end.add(const Duration(days: 1))));
         }).toList(),
-        r = records(days, [id])[id]!;
+        r = records(days, [id], matchday: day != 'All')[id]!;
     final bestDay = days
-        .map((d) => records([d], [id])[id]!.runs)
+        .map((d) => records([d], [id], matchday: day != 'All')[id]!.runs)
         .fold<int>(0, (a, b) => a > b ? a : b);
     return page('Player profile', [
       heading(book.name(id)),
@@ -290,8 +337,9 @@ class _ProfileState extends State<Profile> {
         day,
         ['All', ...book.days.map((d) => d['id'] as String)],
         (s) => setState(() => day = s),
-        display: (s) =>
-            s == 'All' ? 'All matchdays' : dayIn(book.data, s)['name'],
+        display: (s) => s == 'All'
+            ? 'Career · confirmed matches'
+            : dayIn(book.data, s)['name'],
       ),
       Wrap(
         children: [
@@ -331,6 +379,8 @@ class _ProfileState extends State<Profile> {
         for (final (i, m) in rows(d['matches']).indexed)
           if ((m['sides'] as List).any((s) => ids(s).contains(id))) ...[
             matchTile(c, d['id'], i, m),
+            if (m['state'] == 'Abandoned')
+              const Text('Recorded play counts toward matchday totals.'),
             for (final card in cards(m))
               if (card.batting[id]?.entered == true)
                 Text(
@@ -342,28 +392,30 @@ class _ProfileState extends State<Profile> {
                 ),
             const SizedBox(height: 8),
           ],
-      heading('Roster details'),
-      OutlinedButton(
-        onPressed: () => editPlayer(c, existing: p),
-        child: const Text('Edit player'),
-      ),
-      TextButton(
-        onPressed: () async {
-          if (await confirm(
-            c,
-            p['archived'] ? 'Return to roster?' : 'Archive player?',
-            'Existing matchdays and career records are preserved.',
-            p['archived'] ? 'Return' : 'Archive',
-          )) {
-            await save(
-              (b) => rows(
-                b['players'],
-              ).firstWhere((p) => p['id'] == id)['archived'] = !p['archived'],
-            );
-          }
-        },
-        child: Text(p['archived'] ? 'Return to roster' : 'Archive player'),
-      ),
+      if (p['deleted'] != true) ...[
+        heading('Roster details'),
+        OutlinedButton(
+          onPressed: () => editPlayer(c, existing: p),
+          child: const Text('Edit player'),
+        ),
+        TextButton(
+          onPressed: () async {
+            if (await confirm(
+              c,
+              p['archived'] ? 'Return to roster?' : 'Archive player?',
+              'Existing matchdays and career records are preserved.',
+              p['archived'] ? 'Return' : 'Archive',
+            )) {
+              await save(
+                (b) => rows(
+                  b['players'],
+                ).firstWhere((p) => p['id'] == id)['archived'] = !p['archived'],
+              );
+            }
+          },
+          child: Text(p['archived'] ? 'Return to roster' : 'Archive player'),
+        ),
+      ],
     ]);
   });
 }

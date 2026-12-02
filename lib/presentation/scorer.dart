@@ -1,3 +1,4 @@
+import '../domain/match_interruption.dart';
 import '../domain/unnamed_opposition.dart';
 import 'package:flutter/material.dart' hide Card;
 import 'package:share_plus/share_plus.dart';
@@ -59,6 +60,65 @@ class Scorer extends StatelessWidget {
         });
         log.removeRange(n, log.length);
       });
+    }
+  }
+
+  Future<void> stoppage(BuildContext c, {required bool cancel}) async {
+    const options = ['Rain', 'Bad light', 'Unsafe ground', 'Other'];
+    final previous = match['stopReason'] as String? ?? 'Rain';
+    String reason = options.contains(previous) ? previous : 'Other',
+        detail = options.contains(previous) ? '' : previous;
+    final answer = await showDialog<String>(
+      context: c,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(cancel ? 'Cancel this match?' : 'Pause play'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                pick(
+                  'Reason',
+                  reason,
+                  options,
+                  (value) => set(() => reason = value),
+                ),
+                if (reason == 'Other')
+                  TextFormField(
+                    initialValue: detail,
+                    decoration: const InputDecoration(
+                      labelText: 'Reason for stopping',
+                    ),
+                    onChanged: (v) => set(() => detail = v),
+                  ),
+                Text(
+                  cancel
+                      ? 'This ends the match with no result. Player figures stay in the scorecard and match history. Recorded play counts toward matchday totals. Career totals use confirmed matches.'
+                      : 'The score, batting ends and bowler are saved so play can resume here.',
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Go back'),
+            ),
+            FilledButton(
+              onPressed: reason == 'Other' && detail.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(
+                      ctx,
+                      reason == 'Other' ? detail.trim() : reason,
+                    ),
+              child: Text(cancel ? 'End with no result' : 'Pause match'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (answer != null) {
+      await update((m) => stopPlay(m, answer, cancel: cancel));
     }
   }
 
@@ -151,6 +211,14 @@ class Scorer extends StatelessWidget {
       [
         kicker('${m['overs']}-over match · ${m['state']}'),
         MatchScoreboard(summary),
+        if (m['state'] == 'Paused')
+          action('Resume scoring', Icons.play_arrow, () => update(resumePlay)),
+        if (m['state'] == 'Abandoned')
+          panel(
+            const Text(
+              'Recorded play counts toward matchday totals. Career totals use confirmed matches.',
+            ),
+          ),
         if (ourTeamIndex(m) == null)
           Align(
             alignment: Alignment.centerLeft,
@@ -294,12 +362,14 @@ class Scorer extends StatelessWidget {
                     Expanded(
                       child: Text(
                         isUnnamedOpponent(card.bowler)
-                            ? book.name(card.bowler)
+                            ? 'Bowler ${card.balls ~/ 6 + 1} · Over ${card.balls ~/ 6 + 1}'
                             : 'Bowler · ${book.name(card.bowler)}',
                       ),
                     ),
                     Text(
-                      '${card.bowling[card.bowler]!.wickets}/${card.bowling[card.bowler]!.runs}  (${overs(card.bowling[card.bowler]!.balls)})',
+                      isUnnamedOpponent(card.bowler)
+                          ? anonymousOverFigures(card)
+                          : '${card.bowling[card.bowler]!.wickets}/${card.bowling[card.bowler]!.runs}  (${overs(card.bowling[card.bowler]!.balls)})',
                     ),
                   ],
                 ),
@@ -325,9 +395,7 @@ class Scorer extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 children: [
-                  for (final id in card.bowling.keys.where(
-                    (id) => id != card.previousBowler,
-                  ))
+                  for (final id in card.eligibleNextBowlers)
                     ActionChip(
                       label: Text(book.name(id)),
                       onPressed: () =>
@@ -371,7 +439,14 @@ class Scorer extends StatelessWidget {
         ],
         for (final (i, innings) in cs.indexed) ...[
           heading('${m['names'][i]} · ${innings.score}'),
-          ...inningsWidgets(c, innings, ended: innings.finished || !live),
+          ...inningsWidgets(
+            c,
+            innings,
+            byOver:
+                ourTeamIndex(m) == i ||
+                isUnnamedOpponent(innings.bowling.keys.first),
+            ended: innings.finished || m['state'] == 'Abandoned',
+          ),
           ExpansionTile(
             title: Text('Delivery history · ${innings.history.length}'),
             children: [
@@ -383,7 +458,7 @@ class Scorer extends StatelessWidget {
                   subtitle: Text(
                     '${e.chip} · ${e.total}/${e.wickets} · Bowler +${e.charge}${e.credit ? ' · Wicket credited' : ''}${e.event['fielder'] == null ? '' : ' · Fielder: ${book.name(e.event['fielder'])}'}',
                   ),
-                  trailing: m['state'] == 'Abandoned'
+                  trailing: m['state'] == 'Abandoned' || m['state'] == 'Paused'
                       ? null
                       : IconButton(
                           tooltip: 'Correct delivery',
@@ -400,19 +475,17 @@ class Scorer extends StatelessWidget {
             icon: const Icon(Icons.ios_share),
             label: const Text('Share scorecard'),
           ),
-        if (live)
-          TextButton(
-            onPressed: () async {
-              if (await confirm(
-                c,
-                'Abandon match?',
-                'The partial scorecard stays in history. This game will be excluded from official totals.',
-                'Abandon match',
-              )) {
-                await update((m) => m['state'] = 'Abandoned');
-              }
-            },
-            child: const Text('Abandon match'),
+      ],
+      actions: [
+        if ((live || m['state'] == 'Paused') && !summary.decided)
+          PopupMenuButton<String>(
+            tooltip: 'Match options',
+            onSelected: (v) => stoppage(c, cancel: v == 'cancel'),
+            itemBuilder: (_) => [
+              if (live)
+                const PopupMenuItem(value: 'pause', child: Text('Pause play')),
+              const PopupMenuItem(value: 'cancel', child: Text('Cancel match')),
+            ],
           ),
       ],
       barTitle: canEnter
@@ -533,3 +606,11 @@ Widget ballChips(Iterable<Entry> entries) => entries.isEmpty
             ),
         ],
       );
+
+String anonymousOverFigures(Card card) {
+  final over = card.bowlingOvers.lastOrNull;
+  if (over == null || over.number != card.balls ~/ 6 + 1) {
+    return '0/0 (0.0)';
+  }
+  return '${over.wickets}/${over.runs} (${overs(over.balls)})';
+}

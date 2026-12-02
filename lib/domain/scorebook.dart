@@ -47,8 +47,17 @@ void validateBook(RowData data) {
         m['overs'] is int &&
             m['overs'] >= 1 &&
             m['overs'] <= 100 &&
-            ['Live', 'Confirmed', 'Abandoned'].contains(m['state']),
+            ['Live', 'Paused', 'Confirmed', 'Abandoned'].contains(m['state']),
         'Invalid format',
+      );
+      require(
+        m['stopReason'] == null ||
+            m['stopReason'] is String && m['stopReason'].trim().isNotEmpty,
+        'Invalid stoppage reason',
+      );
+      require(
+        m['state'] != 'Paused' || m['stopReason'] != null,
+        'Missing pause reason',
       );
       final sides = (m['sides'] as List).map(ids).toList();
       require(

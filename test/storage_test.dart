@@ -1,3 +1,5 @@
+import 'package:creasetally/domain/deletion.dart';
+import 'package:creasetally/domain/match_interruption.dart';
 import 'package:creasetally/application/book.dart';
 import 'package:creasetally/data/sqlite_scorebook_repository.dart';
 import 'dart:io';
@@ -61,6 +63,9 @@ void main() {
           throwsStateError,
         );
         expect(stale.data['club'], 'My club');
+        await original.change(
+          (b) => stopPlay(matchIn(b, 'day', 'm'), 'Rain', cancel: false),
+        );
         await original.repository.close();
         await reopened.open();
         final score = cards(matchIn(reopened.data, 'day', 'm')).single;
@@ -71,6 +76,32 @@ void main() {
         );
         await reopened.reload();
         expect(reopened.players.length, 4);
+        final paused = matchIn(reopened.data, 'day', 'm');
+        expect(paused['state'], 'Paused');
+        expect(paused['stopReason'], 'Rain');
+        await reopened.change((b) => resumePlay(matchIn(b, 'day', 'm')));
+        await reopened.change(
+          (b) =>
+              stopPlay(matchIn(b, 'day', 'm'), 'Unsafe ground', cancel: true),
+        );
+        await reopened.reload();
+        final cancelled = matchIn(reopened.data, 'day', 'm');
+        final partial = cards(cancelled).single;
+        expect(resultText(cancelled, [partial]), 'No result · Unsafe ground');
+        expect(partial.batting['a']!.runs, 1);
+        expect(partial.bowling['c']!.runs, 1);
+        expect(records(reopened.days, ['a'])['a']!.matches, 0);
+        expect(() => resumePlay(cancelled), throwsFormatException);
+        expect(records(reopened.days, ['a'], matchday: true)['a']!.runs, 1);
+        await reopened.change((b) => deleteMatch(b, 'day', 'm'));
+        await reopened.change((b) => deleteRosterPlayer(b, 'a'));
+        await reopened.reload();
+        expect(rows(reopened.days.first['matches']), isEmpty);
+        expect(reopened.players.length, 3);
+        expect(ids(reopened.days.first['squad']), isNot(contains('a')));
+        await reopened.change((b) => deleteMatchday(b, 'day'));
+        await reopened.reload();
+        expect(reopened.days, isEmpty);
       } finally {
         await reopened.repository.close();
         await dir.delete(recursive: true);

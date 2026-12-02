@@ -23,8 +23,8 @@ class MatchSummary {
   bool get decided => innings.length == 2 && innings.last.finished;
   bool get live => match['state'] == 'Live';
   String get status {
-    if (match['state'] == 'Abandoned') {
-      return 'Abandoned';
+    if (match['state'] == 'Abandoned' || match['state'] == 'Paused') {
+      return resultText(match, innings);
     }
     if (decided) {
       return resultText(match, innings);
@@ -36,6 +36,9 @@ class MatchSummary {
   }
 
   String get actionLabel {
+    if (match['state'] == 'Paused') {
+      return 'Open paused match';
+    }
     if (!live) {
       return 'View result';
     }

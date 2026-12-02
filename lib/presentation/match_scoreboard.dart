@@ -19,7 +19,9 @@ class MatchScoreboard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           kicker(
-            summary.decided || !summary.live ? 'Match result' : 'Match score',
+            summary.decided || summary.match['state'] == 'Abandoned'
+                ? 'Match result'
+                : 'Match score',
             color: lime,
           ),
           for (final i in [0, 1])

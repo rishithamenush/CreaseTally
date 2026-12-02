@@ -94,8 +94,9 @@ Widget tile(
   String title,
   String sub,
   IconData icon,
-  VoidCallback tap,
-) => Padding(
+  VoidCallback tap, {
+  Widget? trailing,
+}) => Padding(
   padding: const EdgeInsets.only(bottom: 8),
   child: Material(
     color: Colors.white,
@@ -113,7 +114,7 @@ Widget tile(
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(sub),
-      trailing: const Icon(Icons.chevron_right, size: 19),
+      trailing: trailing ?? const Icon(Icons.chevron_right, size: 19),
     ),
   ),
 );
@@ -227,3 +228,18 @@ class PitchArt extends CustomPainter {
   @override
   bool shouldRepaint(PitchArt oldDelegate) => false;
 }
+
+Widget deleteButton(
+  BuildContext c,
+  String kind,
+  String detail,
+  void Function(Map<String, dynamic>) remove,
+) => IconButton(
+  tooltip: 'Delete $kind',
+  icon: const Icon(Icons.delete_outline),
+  onPressed: () async {
+    if (await confirm(c, 'Delete $kind?', detail, 'Delete')) {
+      await save(remove);
+    }
+  },
+);

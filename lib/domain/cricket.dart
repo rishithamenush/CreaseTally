@@ -57,6 +57,14 @@ RowData delivery({
   'fielder': fielder,
 };
 
+class BowlingOver {
+  BowlingOver(this.number, this.bowler);
+  final int number;
+  final String bowler;
+  int balls = 0, runs = 0, wickets = 0;
+  int get maidens => balls == 6 && runs == 0 ? 1 : 0;
+}
+
 class Entry {
   final RowData event;
   final String striker, bowler, number, chip;
@@ -87,6 +95,9 @@ class Card {
     'Penalty': 0,
   };
   final List<Entry> history = [];
+  final List<BowlingOver> bowlingOvers = [];
+  Iterable<String> get eligibleNextBowlers =>
+      bowling.keys.where((id) => id != previousBowler);
   final int limit;
   final int? target;
   int total = 0, balls = 0, wickets = 0, overCharge = 0;
@@ -126,7 +137,7 @@ class Card {
     if (e['type'] == 'bowler') {
       final id = e['player'] as String;
       require(
-        bowler.isEmpty && bowling.containsKey(id) && id != previousBowler,
+        bowler.isEmpty && eligibleNextBowlers.contains(id),
         'Choose a different bowler',
       );
       bowler = id;
@@ -334,6 +345,19 @@ class Card {
   }
 
   void finishBall(bool legal, Bowl bowl) {
+    final entry = history.last;
+    if (bowlingOvers.length == entry.over) {
+      bowlingOvers.add(BowlingOver(entry.over + 1, entry.bowler));
+    }
+    final over = bowlingOvers.last;
+    over.runs += entry.charge;
+    if (legal) {
+      over.balls++;
+    }
+    if (entry.credit) {
+      over.wickets++;
+    }
+
     if (legal && balls % 6 == 0) {
       if (overCharge == 0) {
         bowl.maidens++;
@@ -392,8 +416,13 @@ List<Card> cards(RowData m) {
 }
 
 String resultText(RowData m, List<Card> c) {
-  if (m['state'] == 'Abandoned') {
-    return 'Abandoned';
+  if (m['state'] == 'Abandoned' || m['state'] == 'Paused') {
+    final reason = m['stopReason'];
+    if (reason == null) {
+      return m['state'];
+    }
+    final state = m['state'] == 'Paused' ? 'Paused' : 'No result';
+    return '$state · $reason';
   }
   if (c.length < 2 || !c.last.finished) {
     return 'In progress';
@@ -471,16 +500,27 @@ class Record {
   String get figures => bestW < 0 ? '—' : '$bestW/$bestR';
 }
 
-Map<String, Record> records(List<RowData> days, Iterable<String> players) {
+Map<String, Record> records(
+  List<RowData> days,
+  Iterable<String> players, {
+  bool matchday = false,
+}) {
   final stats = {for (final id in players) id: Record()};
   for (final d in days) {
     for (final m in rows(
       d['matches'],
-    ).where((m) => m['state'] == 'Confirmed')) {
+    ).where((m) => matchday || m['state'] == 'Confirmed')) {
       final c = cards(m);
+      if (c.every((innings) => innings.history.isEmpty)) {
+        continue;
+      }
       for (final side in [0, 1]) {
+        final bat = side < c.length && c[side].history.isNotEmpty
+            ? c[side]
+            : null;
+        final bowl = 1 - side < c.length ? c[1 - side] : null;
         for (final id in ids(m['sides'][side])) {
-          stats[id]?.add(c[side].batting[id], c[1 - side].bowling[id]);
+          stats[id]?.add(bat?.batting[id], bowl?.bowling[id]);
         }
       }
     }

@@ -84,7 +84,7 @@ Use the [MCC Laws of Cricket, 2026 edition](https://www.lords.org/getmedia/a4ef9
 
 **Ending an innings.** Check the target after every scoring event, including extras. End on reaching the target, exhausting the over limit, or losing all available wickets (playing side size minus one under the default format). Finish the event before displaying the result. An innings-ending event takes priority over prompts for a new bowler or batter.
 
-**Results.** The second side chases first-innings runs plus one. A successful chase wins by wickets remaining. A failed chase loses by the difference in runs. Equal completed scores produce a tie by default. Support an abandoned match with its partial card retained and excluded from official aggregates under the proposed policy.
+**Results.** The second side chases first-innings runs plus one. A successful chase wins by wickets remaining. A failed chase loses by the difference in runs. Equal completed scores produce a tie by default. Retain an abandoned match’s partial card and include recorded play in matchday figures. Career aggregates use confirmed matches.
 
 ## 4. Scorecards, player records and leaderboards
 
@@ -92,7 +92,7 @@ Use the [MCC Laws of Cricket, 2026 edition](https://www.lords.org/getmedia/a4ef9
 |---|---|
 | Batting card | For every selected player show runs, balls, boundary fours, sixes, strike rate and status (batting, out, not out or did not bat). Show extras separately. Team runs must equal all batter runs plus extras. |
 | Bowling card | Legal balls shown as overs, runs conceded, wickets and economy. Charge bat runs, wides and no-ball penalties to the bowler. Exclude byes and leg-byes. Run outs count as team wickets only. |
-| Matchday leaderboard | Rank players by combined batting runs in confirmed matches linked to the day. Show matches played, innings batted, total balls, best innings and total runs. Equal totals share rank. |
+| Matchday leaderboard | Rank players by combined batting runs in all games with recorded play linked to the day. Show matches played, innings batted, total balls, best innings and total runs. Equal totals share rank. |
 | Player profile | Show match history, best innings, career runs, matches, innings, dismissals, not-outs, average and strike rate. Filter by matchday or date range. A name change preserves all earlier records. |
 | Match result | Show both innings totals, overs, result margin, batting and bowling cards, extras breakdown and chronological delivery history. |
 
@@ -102,7 +102,7 @@ Use the [MCC Laws of Cricket, 2026 edition](https://www.lords.org/getmedia/a4ef9
 
 **Five-match example.** Alex scores 12, 28, 7, 19 and 34. His day shows **100 runs in five innings**, with **34** as his highest innings. Fury scores 41, 0, 8, 13 and 9 for **71 runs**, with a best of **41**. Alex leads these two on total runs. Fury has the day's highest individual innings. Label each award so the team can distinguish them.
 
-**Live and confirmed totals.** The live match card updates after every delivery. The official day and career tables update on match confirmation. Show “1 match in progress” beside the day table if relevant. After a correction, replace the affected contribution exactly once.
+**Live and confirmed totals.** The live match card updates after every delivery. The day tables update with every saved delivery, including in games that later end with no result. Career tables update on match confirmation. Show “1 match in progress” beside the day table if relevant. After a correction, replace the affected contribution exactly once.
 
 ### End-of-day report
 
@@ -111,7 +111,7 @@ Open the report from the matchday. Select a game to inspect its scorecard or a p
 | Report section | What the team sees |
 |---|---|
 | All matches | One row per game in playing order, with opponent, both innings scores and overs, result and margin, or current status. Show abandoned and unfinished games with their status. Indicate which games contribute to the totals. |
-| Everyone who attended | One row per selected squad member, including players who sat out. Count appearances from confirmed playing lineups. Label unused players “Did not play”, “Did not bat” or “Did not bowl” as appropriate. |
+| Everyone who attended | One row per selected squad member, including players who sat out. Count appearances from lineups of games with at least one recorded delivery. Label unused players “Did not play”, “Did not bat” or “Did not bowl” as appropriate. |
 | Batting | Matches, batting innings, runs, balls faced, fours, sixes, dismissals, not-outs, highest innings, batting average and strike rate. |
 | Bowling | Matches bowled, legal balls shown as overs, maidens, runs conceded, credited wickets, wide deliveries, wide runs, no-ball deliveries, no-ball penalty runs, economy and best innings figures. |
 | Day leaders | Most runs, highest individual innings, most wickets and best bowling in one innings. Rank best bowling by wickets taken, then fewest runs conceded. Show joint leaders on an exact tie. |

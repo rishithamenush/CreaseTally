@@ -197,6 +197,40 @@ void main() {
     );
     expect(c.history.last.number, '0.6');
   });
+  test('Rishitha returns in over three and keeps his first-over figures', () {
+    final c = Card(
+      ['A', 'B'],
+      ['Rishitha', 'Fury', 'Sam'],
+      3,
+      null,
+      'A',
+      'B',
+      'Rishitha',
+    );
+    for (int i = 0; i < 6; i++) {
+      c.apply(delivery(runs: 1));
+    }
+    expect(c.eligibleNextBowlers, unorderedEquals(['Fury', 'Sam']));
+    c.apply({'type': 'bowler', 'player': 'Fury'});
+    for (int i = 0; i < 6; i++) {
+      c.apply(delivery(kind: 'Bye', runs: 1));
+    }
+    expect(c.eligibleNextBowlers, unorderedEquals(['Rishitha', 'Sam']));
+    c.apply({'type': 'bowler', 'player': 'Rishitha'});
+    c.apply(delivery(kind: 'Wide'));
+    c.apply(delivery(runs: 2));
+    expect(
+      c.bowlingOvers.map(
+        (o) => [o.number, o.bowler, o.balls, o.runs, o.maidens],
+      ),
+      [
+        [1, 'Rishitha', 6, 6, 0],
+        [2, 'Fury', 6, 0, 1],
+        [3, 'Rishitha', 1, 3, 0],
+      ],
+    );
+    expect(c.bowling['Rishitha']!.runs, 9);
+  });
   test('Sixth-ball single, wides and alternating bowlers', () {
     final c = start();
     for (int n = 0; n < 5; n++) {

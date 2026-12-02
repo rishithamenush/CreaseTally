@@ -1,7 +1,9 @@
 import 'package:creasetally/main.dart';
 import 'package:creasetally/presentation/ui.dart';
 import 'package:creasetally/domain/cricket.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Card;
+import 'package:creasetally/presentation/reports.dart';
+import 'package:creasetally/domain/unnamed_opposition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -147,6 +149,181 @@ void main() {
     expect(ids(match['sides'][1]).length, 2);
     expect(book.players.length, 2);
     expect(book.days.single['squad'], ['Alex', 'Fury']);
+    await tap('4');
+    await t.tap(find.byTooltip('Match options'));
+    await t.pumpAndSettle();
+    await tap('Pause play');
+    await tap('Pause match');
+    expect(find.text('Paused · Rain'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '4'), findsNothing);
+    await tap('Resume scoring');
+    expect(cards(rows(book.days.single['matches']).single).single.total, 4);
+    await t.tap(find.byTooltip('Match options'));
+    await t.pumpAndSettle();
+    await tap('Cancel match');
+    await tap('End with no result');
+    expect(find.text('No result · Rain'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+  testWidgets(
+    'Opposition gets one row per started over and unused club bowlers are hidden',
+    (t) async {
+      final names = ['Alex', 'Fury', 'Rishitha', 'Sam'];
+      book.data = {
+        'club': 'Club',
+        'days': [],
+        'players': [
+          for (final name in names)
+            {'id': name, 'name': name, 'nickname': '', 'archived': false},
+        ],
+      };
+      Future<void> show(Card card, bool byOver) async {
+        await t.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (c) => SingleChildScrollView(
+                  child: Column(
+                    children: inningsWidgets(
+                      c,
+                      card,
+                      ended: false,
+                      byOver: byOver,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      final attack = oppositionAttack('game');
+      final away = Card(
+        ['Alex', 'Fury'],
+        [attack],
+        3,
+        null,
+        'Alex',
+        'Fury',
+        attack,
+      );
+      for (int i = 0; i < 6; i++) {
+        away.apply(delivery());
+      }
+      await show(away, true);
+      expect(find.text('Bowler 1'), findsOneWidget);
+      expect(find.text('Bowler 2'), findsNothing);
+      away.apply(delivery(kind: 'Wide'));
+      await show(away, true);
+      expect(find.text('Bowler 1'), findsOneWidget);
+      expect(find.text('Bowler 2'), findsOneWidget);
+      final home = Card(
+        ['Alex', 'Fury'],
+        ['Rishitha', 'Sam'],
+        3,
+        null,
+        'Alex',
+        'Fury',
+        'Rishitha',
+      );
+      home.apply(delivery(kind: 'No-ball'));
+      await show(home, false);
+      expect(find.text('Rishitha'), findsOneWidget);
+      expect(find.text('Sam'), findsNothing);
+    },
+  );
+  testWidgets('No-result day totals and confirmed deletion flows', (t) async {
+    final squad = ['Alex', 'Fury', 'Rishitha', 'Josh'];
+    RowData game(String id, int n) => {
+      'id': id,
+      'names': ['Home', 'Away'],
+      'sides': [squad.take(2).toList(), squad.skip(2).toList()],
+      'ourSide': 0,
+      'overs': 2,
+      'state': 'Abandoned',
+      'stopReason': 'Rain',
+      'revisions': <RowData>[],
+      'innings': n == 0
+          ? []
+          : [
+              {
+                'facing': 'Alex',
+                'other': 'Fury',
+                'bowler': 'Rishitha',
+                'events': [
+                  delivery(runs: n),
+                  delivery(wicket: 'Bowled', dismissed: 'Alex'),
+                ],
+              },
+            ],
+    };
+    book.data = {
+      'club': 'Club',
+      'players': [
+        for (final id in squad)
+          {'id': id, 'name': id, 'nickname': '', 'archived': false},
+      ],
+      'days': [
+        {
+          'id': 'd',
+          'name': 'Rain day',
+          'date': '2026-12-02',
+          'closed': true,
+          'squad': squad,
+          'matches': [game('first', 4), game('second', 2), game('washout', 0)],
+        },
+      ],
+    };
+    await t.pumpWidget(const CreaseTally(memory: true));
+    await t.pumpAndSettle();
+    Future<void> press(Finder f) async {
+      if (f.evaluate().isEmpty) {
+        await t.scrollUntilVisible(
+          f,
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
+      await t.ensureVisible(f);
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await press(find.text('History'));
+    await press(find.text('Rain day'));
+    await press(find.text('Day totals & leaders'));
+    expect(find.text('Most runs   Alex · 6'), findsOneWidget);
+    expect(find.text('Most wickets   Rishitha · 2'), findsOneWidget);
+    final dayStats = records(book.days, squad, matchday: true);
+    expect(dayStats['Alex']!.matches, 2);
+    expect(dayStats['Rishitha']!.conceded, 6);
+    expect(records(book.days, squad)['Alex']!.runs, 0);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    final list = t.state<ScrollableState>(find.byType(Scrollable).first);
+    list.position.jumpTo(0);
+    await t.pumpAndSettle();
+    await press(find.byTooltip('Delete match').first);
+    await press(find.text('Cancel'));
+    expect(rows(book.days.first['matches']).length, 3);
+    await press(find.byTooltip('Delete match').first);
+    await press(find.text('Delete'));
+    expect(records(book.days, squad, matchday: true)['Alex']!.runs, 2);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await press(find.text('Roster'));
+    await press(find.byTooltip('Delete player').first);
+    await press(find.text('Delete'));
+    expect(book.roster.length, 3);
+    expect(book.name('Alex'), 'Alex');
+    expect(records(book.days, squad, matchday: true)['Alex']!.runs, 2);
+    await press(find.text('History'));
+    await press(find.byTooltip('Delete matchday'));
+    await press(find.text('Delete'));
+    expect(book.days, isEmpty);
+    expect(book.roster.length, 3);
     expect(t.takeException(), isNull);
   });
 }
