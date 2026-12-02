@@ -1,15 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <title>CreaseTally cover drive</title>
+  <title>CreaseTally CT wicket monogram</title>
   <rect width="100" height="100" fill="#102C31"/>
-  <g id="batter" fill="#A4E8C7">
-    <path id="helmet" d="M45.2 24.1C45.7 18.1 50 14.6 55.3 15.4C59.3 16 61.9 19.2 62.1 23L65.4 25L55.4 25.5L52.6 30.2C48.8 30.1 45.8 28.2 45.2 24.1Z"/>
-    <path id="face" fill="#F5ECD3" d="M56.6 27.6L61.9 27.2L60.1 32.3L57.5 32.8L54.8 30.6Z"/>
-    <path id="jersey" d="M23.9 53.7C28.6 47.1 32.6 38.6 38.4 33.3C41.3 30.7 44.2 29.7 47.4 30.7L53.9 34.3L49.3 40.4L44.2 37.3L47.5 42.4L40.7 51.5L32.7 55.9Z"/>
-    <path id="arms" d="M52.2 41.4L56 35.6L62.6 41.4L68 42.6L70 45.5L67.5 48L58.8 46.1Z"/>
-    <path id="back-leg" d="M23.6 56.8L32.6 59.1L40.2 55.7L31 66.4L16.3 77.3L12 76L14.4 70.6L21.8 65.4Z"/>
-    <path id="front-leg" d="M34.2 58.7L42.5 52.9L54.9 54.3Q59.4 55 59.2 60.4L57.6 72.2L48.8 72.2L49.8 63.1L38.7 64.4L30.6 68.1Z"/>
-    <path id="pad" fill="#F5ECD3" d="M48.2 74.5H57.7L57.6 77.7L64 80.2L63.4 82.3H46.9Z"/>
-  </g>
-  <path id="bat" fill="#F5ECD3" d="M68.7 48.6L71.1 46.2L75.5 50.6L78.5 51.2L89.3 61.6Q89.9 62.3 89.1 63.3L85.5 66.5Q84.7 67.2 84 66.4L73.4 55.3L73 52.9Z"/>
-  <circle id="ball" cx="88.2" cy="53.3" r="3.4" fill="#FF8164"/>
+  <path id="crease-c" fill="#F5F2DF" d="M76 21 L69 32 H48 C37 32 31 37 27 47 L25 53 C22 62 26 68 36 68 H47 L40 79 H32 C14 79 8 67 14 50 L16 44 C21 29 32 21 49 21 Z"/>
+  <path id="wicket-t" fill="#CAEE83" d="M42 37 H88 L81 47 H74 L63 78 H57 L68 47 H65 L54 78 H48 L59 47 H56 L45 78 H42 L46 71 L54 47 H36 Z"/>
 </svg>
