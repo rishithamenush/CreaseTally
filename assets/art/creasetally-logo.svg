@@ -1,6 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <title>CreaseTally CT wicket monogram</title>
+  <title>CreaseTally CT monogram with a wicket and seamed ball</title>
   <rect width="100" height="100" fill="#102C31"/>
-  <path id="crease-c" fill="#F5F2DF" d="M76 21 L69 32 H48 C37 32 31 37 27 47 L25 53 C22 62 26 68 36 68 H47 L40 79 H32 C14 79 8 67 14 50 L16 44 C21 29 32 21 49 21 Z"/>
-  <path id="wicket-t" fill="#CAEE83" d="M42 37 H88 L81 47 H74 L63 78 H57 L68 47 H65 L54 78 H48 L59 47 H56 L45 78 H42 L46 71 L54 47 H36 Z"/>
+  <path id="crease-c" fill="#F5F2DF" d="M75 21L68 31H48C38 31 32 36 28 46L25 54C22 63 26 68 35 68H43L36 79H32C14 79 8 67 14 50L16 44C21 29 32 21 49 21Z"/>
+  <g id="wicket-t" fill="#CAEE83">
+    <path id="leg-bail" d="M42 37H60L57 44H38Z"/>
+    <path id="off-bail" d="M63 37H85L80 44H60Z"/>
+    <path id="leg-stump" d="M52.5 46H58L46 79H40.5Z"/>
+    <path id="middle-stump" d="M61.5 46H67L55 79H49.5Z"/>
+    <path id="off-stump" d="M70.5 46H76L64 79H58.5Z"/>
+  </g>
+  <g id="cricket-ball" fill="#FF805E">
+    <path d="M77.3 32.2A6.25 6.25 0 0 1 84.9 22.8C84.4 27.1 81.4 30.9 77.3 32.2Z"/>
+    <path d="M78.6 33.5C82.8 31.9 85.6 28.4 86.5 24.1A6.25 6.25 0 0 1 78.6 33.5Z"/>
+  </g>
 </svg>
