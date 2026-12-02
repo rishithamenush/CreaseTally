@@ -206,8 +206,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(9),
-                  child: SvgPicture.asset(
-                    'assets/art/creasetally-logo.svg',
+                  child: Image.asset(
+                    'assets/art/creasetally-logo.png',
                     width: 36,
                     height: 36,
                     excludeFromSemantics: true,
