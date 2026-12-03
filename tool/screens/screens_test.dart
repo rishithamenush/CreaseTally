@@ -195,6 +195,7 @@ void seed() {
 }
 
 void main() {
+  ambientMotion = false;
   setUpAll(loadFonts);
 
   Future<void> shoot(
@@ -262,6 +263,17 @@ void main() {
       matchesGoldenFile('out/splash.png'),
     );
   });
+  testWidgets(
+    'home_scrolled',
+    (t) => shoot(
+      t,
+      'home_scrolled',
+      before: () async {
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -300));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
   testWidgets('settings', (t) => shoot(t, 'settings', tab: 3, height: 1300));
   for (final l in [Language.si, Language.ta]) {
     testWidgets(

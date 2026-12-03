@@ -185,7 +185,9 @@ Widget body(List<Widget> children, {Key? key}) => SafeArea(
       child: ListView(
         key: key,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        children: children,
+        children: [
+          for (final (i, c) in children.indexed) Entrance(index: i, child: c),
+        ],
       ),
     ),
   ),

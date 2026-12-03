@@ -63,13 +63,24 @@ void main() {
     }
 
     await tap('Settings');
+    // The tick follows the chosen language.
+    Finder tickOn(String name) => find.descendant(
+      of: find
+          .ancestor(of: find.text(name), matching: find.byType(InkWell))
+          .first,
+      matching: find.byIcon(Icons.check_circle_rounded),
+    );
+    expect(tickOn('English'), findsOneWidget);
     await tap('සිංහල');
+    expect(tickOn('සිංහල'), findsOneWidget);
+    expect(tickOn('English'), findsNothing);
     expect(find.text('සැකසුම්'), findsWidgets);
     expect(find.text('භාෂාව'), findsOneWidget);
     for (final tab in ['තරග මධ්‍යස්ථානය', 'ක්‍රීඩකයෝ', 'ඉතිහාසය', 'සැකසුම්']) {
       await tap(tab);
     }
     await tap('தமிழ்');
+    expect(tickOn('தமிழ்'), findsOneWidget);
     expect(find.text('அமைப்புகள்'), findsWidgets);
     for (final tab in ['போட்டி மையம்', 'வீரர்கள்', 'வரலாறு', 'அமைப்புகள்']) {
       await tap(tab);

@@ -4,9 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 import 'club_portrait.dart';
 import '../l10n/text.dart';
+import 'motion.dart';
 
 export '../l10n/language.dart';
 export '../l10n/text.dart';
+export 'motion.dart';
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 // Neutral canvas, white surfaces and one brand green, like the scoring apps
@@ -104,6 +106,10 @@ ThemeData appTheme() {
     scaffoldBackgroundColor: canvas,
     dividerColor: line,
     splashFactory: InkRipple.splashFactory,
+    // Android's current fade-forward page motion; iOS keeps its own slide.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
+    ),
     dividerTheme: const DividerThemeData(color: line, thickness: 1, space: 1),
     textTheme: const TextTheme(
       bodyLarge: TextStyle(fontSize: 15, color: ink, height: 1.35),
@@ -307,9 +313,8 @@ class Surface extends StatelessWidget {
   final EdgeInsetsGeometry padding, margin;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: margin,
-    child: Material(
+  Widget build(BuildContext context) {
+    final card = Material(
       color: surface,
       shape: panelShape,
       clipBehavior: Clip.antiAlias,
@@ -317,8 +322,12 @@ class Surface extends StatelessWidget {
         onTap: onTap,
         child: Padding(padding: padding, child: child),
       ),
-    ),
-  );
+    );
+    return Padding(
+      padding: margin,
+      child: onTap == null ? card : Pressable(child: card),
+    );
+  }
 }
 
 /// A rounded group of rows separated by hairlines, as in a settings list.
@@ -366,16 +375,11 @@ class StatusPill extends StatelessWidget {
         TextSpan(
           children: [
             if (tone == Tone.live)
-              WidgetSpan(
+              const WidgetSpan(
                 alignment: PlaceholderAlignment.middle,
-                child: Container(
-                  width: 6,
-                  height: 6,
-                  margin: const EdgeInsets.only(right: 5),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
+                child: Padding(
+                  padding: EdgeInsets.only(right: 3),
+                  child: LiveDot(size: 6),
                 ),
               ),
             TextSpan(text: text),

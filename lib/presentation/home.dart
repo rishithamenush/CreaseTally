@@ -117,7 +117,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               final days = book.days.reversed.toList(),
                   active = days.where((d) => !d['closed']).firstOrNull,
                   live = liveMatch(days);
-              void open(int i) => setState(() => tab = i);
+              void open(int i) {
+                if (i != tab) {
+                  HapticFeedback.selectionClick();
+                  setState(() => tab = i);
+                }
+              }
+
               return PopScope(
                 canPop: tab == 0,
                 onPopInvokedWithResult: (didPop, _) {
@@ -128,16 +134,48 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 child: Scaffold(
                   appBar: BrandBar(
                     title: _tabs[tab].$1,
+                    // One line of context per tab, never what the page
+                    // header right below already says.
+                    kicker: switch (tab) {
+                      0 => greeting(DateTime.now()),
+                      1 => plural(
+                        book.roster.where((p) => !p['archived']).length,
+                        'player',
+                      ),
+                      2 => plural(days.length, 'matchday'),
+                      _ => '${tr('Version')} $appVersion',
+                    },
                     actions: [
-                      if (tab == 0 && live != null)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 12),
-                          child: _LiveShortcut(live.$1, live.$2),
+                      AnimatedSwitcher(
+                        duration: medium,
+                        transitionBuilder: (child, a) => ScaleTransition(
+                          scale: CurvedAnimation(
+                            parent: a,
+                            curve: Curves.easeOutBack,
+                          ),
+                          child: FadeTransition(opacity: a, child: child),
                         ),
+                        child: tab == 0 && live != null
+                            ? Padding(
+                                key: ValueKey(live.$2['state']),
+                                padding: const EdgeInsets.only(
+                                  left: 8,
+                                  right: 8,
+                                ),
+                                child: _LiveShortcut(live.$1, live.$2),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ],
                   ),
                   body: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
+                    duration: reduceMotion(c) ? Duration.zero : medium,
+                    switchInCurve: emphasis,
+                    transitionBuilder: fadeThrough,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
                     child: KeyedSubtree(
                       key: ValueKey(tab),
                       child: switch (tab) {
@@ -183,109 +221,254 @@ const _tabs = [
   ('Settings', Icons.settings_outlined, Icons.settings),
 ];
 
-/// Top bar for the main tabs: the full-colour mark, a small two-tone
-/// wordmark and the page name. No boxed logo, no overflow menu.
-class BrandBar extends StatelessWidget implements PreferredSizeWidget {
-  const BrandBar({required this.title, this.actions = const [], super.key});
-  final String title;
+/// Greeting for the match centre, by the time of day.
+String greeting(DateTime now) => now.hour < 12
+    ? 'Good morning'
+    : now.hour < 17
+    ? 'Good afternoon'
+    : 'Good evening';
+
+/// Top bar for the main tabs, in the large-title style of current phone
+/// apps: a brand tile, a small line of context and a big page title. Once the
+/// page scrolls, it tucks itself in: the title shrinks, the context line
+/// folds away and a light surface with a hairline lifts it off the content.
+/// The change animates once at the threshold, not on every scrolled pixel.
+class BrandBar extends StatefulWidget implements PreferredSizeWidget {
+  const BrandBar({
+    required this.title,
+    required this.kicker,
+    this.actions = const [],
+    super.key,
+  });
+  final String title, kicker;
   final List<Widget> actions;
 
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => const Size.fromHeight(72);
 
   @override
-  Widget build(BuildContext context) => AppBar(
-    toolbarHeight: 64,
-    titleSpacing: 16,
-    backgroundColor: canvas,
-    systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
-      statusBarColor: Colors.transparent,
-    ),
-    title: Row(
-      children: [
-        SvgPicture.asset(
-          'assets/art/creasetally-mark-color.svg',
-          width: 34,
-          height: 34,
-          excludeFromSemantics: true,
+  State<BrandBar> createState() => _BrandBarState();
+}
+
+class _BrandBarState extends State<BrandBar> {
+  ScrollNotificationObserverState? _observer;
+  bool _scrolled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _observer?.removeListener(_onScroll);
+    _observer = ScrollNotificationObserver.maybeOf(context);
+    _observer?.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(BrandBar old) {
+    super.didUpdateWidget(old);
+    // A new tab starts at the top of its page.
+    if (old.title != widget.title) {
+      _scrolled = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _observer?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) {
+      return;
+    }
+    final scrolled = n.metrics.pixels > 12;
+    if (scrolled != _scrolled) {
+      setState(() => _scrolled = scrolled);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = reduceMotion(context) ? Duration.zero : medium;
+    final folded = _scrolled;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: AnimatedContainer(
+        duration: duration,
+        curve: emphasis,
+        decoration: BoxDecoration(
+          color: folded ? surface : canvas,
+          border: Border(bottom: BorderSide(color: folded ? line : canvas)),
+          boxShadow: [
+            BoxShadow(
+              color: ink.withValues(alpha: folded ? .06 : 0),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text.rich(
-                const TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'CREASE',
-                      style: TextStyle(color: ink2),
+        child: SafeArea(
+          bottom: false,
+          child: SizedBox(
+            height: widget.preferredSize.height,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+              child: Row(
+                children: [
+                  AnimatedScale(
+                    scale: folded ? .86 : 1,
+                    duration: duration,
+                    curve: emphasis,
+                    child: const _BrandTile(),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRect(
+                          child: AnimatedAlign(
+                            duration: duration,
+                            curve: emphasis,
+                            alignment: Alignment.topLeft,
+                            heightFactor: folded ? 0 : 1,
+                            child: AnimatedOpacity(
+                              duration: duration,
+                              opacity: folded ? 0 : 1,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 1),
+                                child: Text(
+                                  widget.kicker,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: muted,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        AnimatedSwitcher(
+                          duration: duration,
+                          switchInCurve: emphasis,
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.centerLeft,
+                            children: [...previous, ?current],
+                          ),
+                          transitionBuilder: (child, a) => FadeTransition(
+                            opacity: a,
+                            child: SlideTransition(
+                              position: Tween(
+                                begin: const Offset(0, .35),
+                                end: Offset.zero,
+                              ).animate(a),
+                              child: child,
+                            ),
+                          ),
+                          child: AnimatedDefaultTextStyle(
+                            key: ValueKey(widget.title),
+                            duration: duration,
+                            curve: emphasis,
+                            style: titleStyle(
+                              folded ? 19 : 24,
+                            ).copyWith(letterSpacing: folded ? -.2 : -.5),
+                            child: Text(
+                              widget.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    TextSpan(
-                      text: 'TALLY',
-                      style: TextStyle(color: brand),
-                    ),
-                  ],
-                ),
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4,
-                  height: 1.1,
-                ),
+                  ),
+                  ...widget.actions,
+                ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: titleStyle(20),
-              ),
-            ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The colour mark on a soft tinted tile with a fine edge.
+class _BrandTile extends StatelessWidget {
+  const _BrandTile();
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 42,
+    height: 42,
+    padding: const EdgeInsets.all(6),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Colors.white, brandTint],
+      ),
+      borderRadius: BorderRadius.circular(13),
+      border: Border.all(color: line),
+      boxShadow: [
+        BoxShadow(
+          color: brand.withValues(alpha: .10),
+          blurRadius: 10,
+          offset: const Offset(0, 3),
         ),
       ],
     ),
-    actions: actions,
+    child: SvgPicture.asset(
+      'assets/art/creasetally-mark-color.svg',
+      excludeFromSemantics: true,
+    ),
   );
 }
 
-/// Red pill in the top bar that jumps back into a live match.
+/// Pill in the top bar that jumps back into a live or paused match. It slides
+/// in when a match goes live and the dot breathes while play is on.
 class _LiveShortcut extends StatelessWidget {
   const _LiveShortcut(this.day, this.match);
   final RowData day, match;
   @override
   Widget build(BuildContext context) {
     final paused = match['state'] == 'Paused';
-    return Material(
-      color: paused ? amberTint : live,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
+    return Tooltip(
+      message: tr(paused ? 'Open paused match' : 'Go to scorer'),
+      child: Material(
+        color: paused ? amberTint : live,
         borderRadius: BorderRadius.circular(20),
-        onTap: () => go(context, Scorer(day['id'], match['id'])),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                paused ? Icons.pause_rounded : Icons.circle,
-                size: paused ? 16 : 8,
-                color: paused ? amber : Colors.white,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                paused ? 'Paused' : 'LIVE',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: .4,
-                  color: paused ? amber : Colors.white,
+        elevation: paused ? 0 : 2,
+        shadowColor: live.withValues(alpha: .4),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => go(context, Scorer(day['id'], match['id'])),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 7, 12, 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (paused)
+                  const Icon(Icons.pause_rounded, size: 16, color: amber)
+                else
+                  const LiveDot(size: 8),
+                const SizedBox(width: 5),
+                Text(
+                  paused ? 'Paused' : 'LIVE',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .4,
+                    color: paused ? amber : Colors.white,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

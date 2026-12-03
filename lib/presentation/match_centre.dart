@@ -114,7 +114,7 @@ Widget limeButton(String label, IconData icon, VoidCallback onPressed) =>
 Widget boardStat(String value, String label) => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
-    Text(value, style: numStyle(24, color: Colors.white)),
+    CountUp(value, style: numStyle(24, color: Colors.white)),
     const SizedBox(height: 2),
     Text(
       label,

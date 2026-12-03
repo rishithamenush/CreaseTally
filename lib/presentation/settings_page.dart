@@ -375,8 +375,13 @@ class _AppIcon extends StatelessWidget {
 class _LanguagePicker extends StatelessWidget {
   const _LanguagePicker();
 
+  // Built as a const widget, so it listens to the language itself; otherwise
+  // the tick would stay on the language the page first opened with.
   @override
-  Widget build(BuildContext context) => Group([
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: language, builder: (c, _) => _build(c));
+
+  Widget _build(BuildContext context) => Group([
     for (final l in Language.values)
       Semantics(
         selected: l == language.value,
@@ -387,7 +392,9 @@ class _LanguagePicker extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Row(
               children: [
-                Container(
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
                   width: 40,
                   height: 40,
                   alignment: Alignment.center,
@@ -430,7 +437,12 @@ class _LanguagePicker extends StatelessWidget {
                   ),
                 ),
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 150),
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutBack,
+                  transitionBuilder: (child, a) => ScaleTransition(
+                    scale: a,
+                    child: FadeTransition(opacity: a, child: child),
+                  ),
                   child: l == language.value
                       ? const Icon(
                           Icons.check_circle_rounded,
