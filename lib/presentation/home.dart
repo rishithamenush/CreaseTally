@@ -10,7 +10,8 @@ import '../domain/scorebook.dart';
 import '../domain/cricket.dart';
 import 'ui.dart';
 import 'setup.dart';
-import 'reports.dart';
+import 'match_centre.dart';
+import 'roster_page.dart';
 
 class Home extends StatefulWidget {
   final bool memory;
@@ -170,199 +171,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
   }
 
-  Widget matchCentre(List<RowData> days, RowData? active) {
-    final live = active == null
-        ? null
-        : rows(active['matches']).indexed
-              .where(
-                (e) => e.$2['state'] == 'Live' || e.$2['state'] == 'Paused',
-              )
-              .lastOrNull;
-    final allMatches = days.fold<int>(
-      0,
-      (n, d) => n + rows(d['matches']).length,
-    );
-    final now = DateTime.now();
-    return body([
-      const SizedBox(height: 10),
-      Text(
-        '${const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][now.weekday - 1]}, ${dateLabel(now.toIso8601String())}',
-        style: labelStyle.copyWith(fontSize: 13),
-      ),
-      const SizedBox(height: 2),
-      Text(book.data['club'] as String, style: titleStyle(24)),
-      if (live != null) ...[
-        heading('Live now'),
-        matchTile(
-          context,
-          active!['id'],
-          live.$1,
-          live.$2,
-          caption: '${active['name']} · Game ${live.$1 + 1}',
-        ),
-      ],
-      heading('Matchday'),
-      if (active == null)
-        emptyState(
-          Icons.sports_cricket_outlined,
-          'Start a matchday',
-          'Pick who is playing today, then score each game ball by ball.',
-          cta: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () => go(context, const DaySetup()),
-              icon: const Icon(Icons.add_rounded, size: 20),
-              label: const Text('Create matchday'),
-            ),
-          ),
-        )
-      else
-        Surface(
-          onTap: () => go(context, DayView(active['id'])),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  dateBadge(active['date']),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          active['name'],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: titleStyle(17),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${plural(rows(active['matches']).length, 'match', 'matches')} · ${plural(ids(active['squad']).length, 'player')}',
-                          style: const TextStyle(color: muted, fontSize: 13.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const StatusPill('Open', Tone.open),
-                ],
-              ),
-              const SizedBox(height: 14),
-              FilledButton(
-                onPressed: () => go(context, DayView(active['id'])),
-                child: const Text('Open matchday'),
-              ),
-            ],
-          ),
-        ),
-      heading('Club overview'),
-      Row(
-        children: [
-          for (final (i, (n, label)) in [
-            (days.length, 'Matchdays'),
-            (allMatches, 'Matches'),
-            (book.roster.where((p) => !p['archived']).length, 'Players'),
-          ].indexed) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(
-              child: Surface(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('$n', style: numStyle(24)),
-                    const SizedBox(height: 2),
-                    Text(label, style: labelStyle.copyWith(fontSize: 13)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-      heading(
-        'Recent matchdays',
-        trailing: days.length > 3
-            ? TextButton(
-                onPressed: () => setState(() => tab = 2),
-                child: const Text('See all'),
-              )
-            : null,
-      ),
-      if (days.isEmpty)
-        const Surface(
-          child: Text(
-            'Your first matchday will appear here.',
-            style: TextStyle(color: muted),
-          ),
-        )
-      else
-        Group([for (final d in days.take(3)) dayTile(context, d)]),
-      if (active != null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => go(context, const DaySetup()),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('New matchday'),
-          ),
-        ),
-    ]);
-  }
-
-  Widget roster() {
-    final players = book.roster.toList();
-    final career = records(book.days, [for (final p in players) p['id']]);
-    return body([
-      heading(
-        'Club roster',
-        trailing: Text(
-          plural(players.where((p) => !p['archived']).length, 'player'),
-          style: labelStyle.copyWith(fontSize: 13),
-        ),
-      ),
-      SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          onPressed: () => editPlayer(context),
-          icon: const Icon(Icons.person_add_alt, size: 19),
-          label: const Text('Add player'),
-        ),
-      ),
-      const SizedBox(height: 12),
-      if (players.isEmpty)
-        emptyState(
-          Icons.groups_outlined,
-          'No players yet',
-          'Add your teammates once, then select them for each matchday.',
-        )
-      else
-        Group([
-          for (final p in players)
-            row(
-              book.name(p['id']),
-              p['archived']
-                  ? 'Archived'
-                  : '${plural(career[p['id']]!.matches, 'match', 'matches')} · ${plural(career[p['id']]!.runs, 'run')} · ${plural(career[p['id']]!.wickets, 'wkt')}',
-              Icons.person_outline,
-              () => go(context, Profile(p['id'])),
-              leading: PlayerAvatar(
-                key: ValueKey(p['id']),
-                slot: p['avatarSlot'] ?? 0,
-                photo: p['photo'],
-                size: 40,
-              ),
-              trailing: deleteButton(
-                context,
-                'player',
-                'Remove ${book.name(p['id'])} from the roster? Existing scorecards keep this player’s name and figures.',
-                (b) => deleteRosterPlayer(b, p['id']),
-              ),
-            ),
-        ]),
-    ]);
-  }
-
   Widget history(List<RowData> days) => body([
     heading('Matchday history'),
     if (days.isEmpty)
@@ -415,7 +223,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Text('CreaseTally'),
+                const Flexible(
+                  child: Text('CreaseTally', overflow: TextOverflow.ellipsis),
+                ),
               ],
             ),
             actions: [
@@ -443,8 +253,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ],
           ),
           body: switch (tab) {
-            0 => matchCentre(days, active),
-            1 => roster(),
+            0 => MatchCentre(
+              days: days,
+              active: active,
+              openTab: (i) => setState(() => tab = i),
+            ),
+            1 => const RosterPage(),
             _ => history(days),
           },
           bottomNavigationBar: DecoratedBox(
@@ -482,8 +296,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 Widget dateBadge(String iso) {
   final d = DateTime.parse(iso);
   return Container(
-    width: 44,
-    height: 46,
+    constraints: const BoxConstraints(minWidth: 44, minHeight: 46),
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
     decoration: BoxDecoration(
       color: canvas,
       borderRadius: BorderRadius.circular(10),

@@ -139,7 +139,7 @@ void main() {
   testWidgets('Empty match centre opens squad setup', (t) async {
     await t.pumpWidget(const CreaseTally(memory: true));
     await t.pumpAndSettle();
-    expect(find.text('Club overview'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
     await t.tap(find.text('Create matchday'));
     await t.pumpAndSettle();
     expect(find.text('Today’s squad'), findsOneWidget);
@@ -461,7 +461,8 @@ void main() {
     await t.pageBack();
     await t.pumpAndSettle();
     await press(find.text('Roster'));
-    await press(find.byTooltip('Delete player').first);
+    await press(find.byTooltip('Player options').first);
+    await press(find.text('Delete player'));
     await press(find.text('Delete'));
     expect(book.roster.length, 3);
     expect(book.name('Alex'), 'Alex');

@@ -226,9 +226,9 @@ void main() {
     );
   }
 
-  testWidgets('home', (t) => shoot(t, 'home', height: 1100));
+  testWidgets('home', (t) => shoot(t, 'home', height: 2300));
   testWidgets('home_empty', (t) => shoot(t, 'home_empty', empty: true));
-  testWidgets('roster', (t) => shoot(t, 'roster', tab: 1));
+  testWidgets('roster', (t) => shoot(t, 'roster', tab: 1, height: 1500));
   testWidgets('history', (t) => shoot(t, 'history', tab: 2));
   testWidgets(
     'day',
