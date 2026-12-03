@@ -529,6 +529,9 @@ class _MatchSetupState extends State<MatchSetup> {
     final m = rows(d['matches']).lastOrNull;
     if (m == null) {
       teams[0].addAll(available);
+      names[0] = (book.data['club'] as String).trim().isEmpty
+          ? 'Our team'
+          : (book.data['club'] as String).trim();
     }
     if (m != null) {
       unnamed = m['unnamedOpposition'] == true;

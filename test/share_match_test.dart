@@ -101,4 +101,18 @@ void main() {
     expect(shareCaption(confirmedMatch()), contains('Green won'));
     expect(t.takeException(), isNull);
   });
+
+  test('Posters use the club name instead of the "Our team" placeholder', () {
+    book.data = {
+      'club': 'Kandy CC',
+      'players': <RowData>[],
+      'days': <RowData>[],
+    };
+    final m = confirmedMatch()..['names'] = ['Our team', 'Opposition'];
+    expect(posterFileName(m), 'creasetally-kandy-cc-v-opposition.png');
+    final caption = shareCaption(m);
+    expect(caption, startsWith('Kandy CC v Opposition'));
+    expect(caption, contains('Kandy CC won by 9 runs'));
+    expect(caption, isNot(contains('Our team')));
+  });
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -424,6 +425,54 @@ class BallDot extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A cricket bat on its own, angled like the Material sport icons.
+class BatIcon extends StatelessWidget {
+  const BatIcon({this.size = 24, this.color = ink, super.key});
+  final double size;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CustomPaint(size: Size.square(size), painter: _Bat(color)),
+  );
+}
+
+class _Bat extends CustomPainter {
+  const _Bat(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    canvas.translate(12, 12);
+    canvas.rotate(math.pi / 4);
+    canvas.translate(-12, -12);
+    final paint = Paint()..color = color;
+    // Handle with a slightly wider grip.
+    canvas.drawRRect(
+      RRect.fromLTRBR(11, 0.5, 13, 8, const Radius.circular(1)),
+      paint,
+    );
+    canvas.drawRRect(
+      RRect.fromLTRBR(10.6, 1, 13.4, 5.5, const Radius.circular(1.2)),
+      paint,
+    );
+    // Blade with rounded shoulders and toe.
+    final blade = Path()
+      ..moveTo(9, 10)
+      ..quadraticBezierTo(9, 7.6, 12, 7.6)
+      ..quadraticBezierTo(15, 7.6, 15, 10)
+      ..lineTo(15, 21.2)
+      ..quadraticBezierTo(15, 23.5, 12, 23.5)
+      ..quadraticBezierTo(9, 23.5, 9, 21.2)
+      ..close();
+    canvas.drawPath(blade, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Bat old) => old.color != color;
 }
 
 // ── Avatars ─────────────────────────────────────────────────────────────────

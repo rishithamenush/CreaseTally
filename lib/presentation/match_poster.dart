@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Card;
+import 'package:flutter_svg/flutter_svg.dart';
 import '../domain/cricket.dart';
 import '../domain/match_summary.dart';
 import '../domain/unnamed_opposition.dart';
@@ -68,6 +69,28 @@ List<Performer> topBowlers(List<Card> cards) {
 
 const _cream = Color(0xffF5F2DF), _coral = Color(0xffFF805E);
 
+/// Team name for public posts. Matches created before the club name became
+/// the default still carry the placeholder "Our team".
+String posterTeamName(MatchSummary s, int i) {
+  final name = s.name(i).trim();
+  return s.role(i) == 'Our team' && name.toLowerCase() == 'our team'
+      ? book.data['club'] as String
+      : name;
+}
+
+/// Result line with the placeholder team name replaced.
+String posterStatus(MatchSummary s) {
+  var text = s.status;
+  for (final i in [0, 1]) {
+    final name = s.name(i).trim();
+    final shown = posterTeamName(s, i);
+    if (name != shown && text.startsWith(name)) {
+      text = shown + text.substring(name.length);
+    }
+  }
+  return text;
+}
+
 /// Match summary graphic sized for a Facebook feed post. Every measure is in
 /// output pixels, so wrap it in a [FittedBox] to preview.
 class MatchPoster extends StatelessWidget {
@@ -95,12 +118,12 @@ class MatchPoster extends StatelessWidget {
     };
     final chase = cards.length == 2 ? cards.last : null;
     final headline = finished || state != 'Live'
-        ? summary.status
+        ? posterStatus(summary)
         : chase != null && !chase.finished
-        ? '${summary.name(1)} need ${chase.target! - chase.total} from ${chase.limit * 6 - chase.balls} balls'
+        ? '${posterTeamName(summary, 1)} need ${chase.target! - chase.total} from ${chase.limit * 6 - chase.balls} balls'
         : cards.isNotEmpty && cards.first.finished
-        ? '${summary.name(1)} need ${cards.first.total + 1} to win'
-        : '${summary.name(0)} batting · ${summary.status}';
+        ? '${posterTeamName(summary, 1)} need ${cards.first.total + 1} to win'
+        : '${posterTeamName(summary, 0)} batting · ${summary.status}';
     final rows = square ? 2 : 3;
     final batters = topBatters(cards).take(rows).toList(),
         bowlers = topBowlers(cards).take(rows).toList();
@@ -117,61 +140,87 @@ class MatchPoster extends StatelessWidget {
           size: format.size,
           child: CustomPaint(
             painter: const _Pitch(),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(68, square ? 56 : 72, 68, 48),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Header(day: day, tag: tag, tagBg: tagBg, tagFg: tagFg),
-                  SizedBox(height: square ? 36 : 56),
-                  for (final i in [0, 1]) ...[
-                    if (i == 1) SizedBox(height: square ? 14 : 20),
-                    _TeamRow(
-                      summary: summary,
-                      index: i,
-                      compact: square,
-                      batting:
-                          state == 'Live' &&
-                          !summary.decided &&
-                          cards.isNotEmpty &&
-                          cards.length - 1 == i &&
-                          !cards.last.finished,
-                    ),
-                  ],
-                  SizedBox(height: square ? 26 : 36),
-                  _Headline(headline, finished: finished, compact: square),
-                  const Spacer(),
-                  if (batters.isNotEmpty || bowlers.isNotEmpty)
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: _Performers(
-                              'Top batting',
-                              Icons.sports_cricket,
-                              batters,
-                              rows,
-                              compact: square,
-                            ),
-                          ),
-                          const SizedBox(width: 24),
-                          Expanded(
-                            child: _Performers(
-                              'Top bowling',
-                              Icons.sports_baseball,
-                              bowlers,
-                              rows,
-                              compact: square,
-                            ),
-                          ),
-                        ],
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Align(
+                    alignment: const Alignment(0, .08),
+                    child: Transform.rotate(
+                      angle: -.12,
+                      child: SvgPicture.asset(
+                        'assets/art/creasetally-mark.svg',
+                        width: format.size.width * .86,
+                        height: format.size.width * .86,
+                        excludeFromSemantics: true,
+                        colorFilter: ColorFilter.mode(
+                          Colors.white.withValues(alpha: .055),
+                          BlendMode.srcIn,
+                        ),
                       ),
                     ),
-                  const Spacer(),
-                  _Footer(match: match, cards: cards),
-                ],
-              ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(68, square ? 56 : 72, 68, 48),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(day: day, tag: tag, tagBg: tagBg, tagFg: tagFg),
+                      SizedBox(height: square ? 36 : 56),
+                      for (final i in [0, 1]) ...[
+                        if (i == 1) SizedBox(height: square ? 14 : 20),
+                        _TeamRow(
+                          summary: summary,
+                          index: i,
+                          compact: square,
+                          batting:
+                              state == 'Live' &&
+                              !summary.decided &&
+                              cards.isNotEmpty &&
+                              cards.length - 1 == i &&
+                              !cards.last.finished,
+                        ),
+                      ],
+                      SizedBox(height: square ? 26 : 36),
+                      _Headline(headline, finished: finished, compact: square),
+                      const Spacer(),
+                      if (batters.isNotEmpty || bowlers.isNotEmpty)
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: _Performers(
+                                  'Top batting',
+                                  const BatIcon(color: lime, size: 32),
+                                  batters,
+                                  rows,
+                                  compact: square,
+                                ),
+                              ),
+                              const SizedBox(width: 24),
+                              Expanded(
+                                child: _Performers(
+                                  'Top bowling',
+                                  const Icon(
+                                    Icons.sports_baseball,
+                                    color: lime,
+                                    size: 30,
+                                  ),
+                                  bowlers,
+                                  rows,
+                                  compact: square,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const Spacer(),
+                      _Footer(match: match, cards: cards),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -302,7 +351,7 @@ class _TeamRow extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        summary.name(index),
+                        posterTeamName(summary, index),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -338,22 +387,16 @@ class _TeamRow extends StatelessWidget {
                     ],
                     if (batting) ...[
                       const SizedBox(width: 16),
-                      const Icon(Icons.sports_cricket, color: lime, size: 36),
+                      const BatIcon(color: lime, size: 38),
                     ],
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   [
-                    summary.role(index) == 'Our team'
-                        ? 'Our team'
-                        : summary.role(index) == 'Opposition'
-                        ? 'Opposition'
-                        : index == 0
-                        ? 'Batted first'
-                        : 'Chasing',
+                    index == 0 ? '1st innings' : '2nd innings',
                     if (card != null && card.balls > 0)
-                      'RR ${rate(6 * card.total, card.balls)}',
+                      'Run rate ${rate(6 * card.total, card.balls)}',
                   ].join('  ·  '),
                   style: TextStyle(
                     fontSize: 24,
@@ -441,7 +484,7 @@ class _Performers extends StatelessWidget {
     required this.compact,
   });
   final String title;
-  final IconData icon;
+  final Widget icon;
   final List<Performer> people;
   final int rows;
   final bool compact;
@@ -459,7 +502,7 @@ class _Performers extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icon, color: lime, size: 30),
+            icon,
             const SizedBox(width: 12),
             Text(
               title.toUpperCase(),

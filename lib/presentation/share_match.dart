@@ -7,6 +7,7 @@ import 'package:flutter/material.dart' hide Card;
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 import '../domain/cricket.dart';
+import '../domain/match_summary.dart';
 import '../domain/scorebook.dart';
 import 'match_poster.dart';
 import 'reports.dart';
@@ -30,10 +31,14 @@ Future<Uint8List> capturePoster(GlobalKey boundary) async {
 }
 
 String posterFileName(RowData m) {
-  final teams = ids(m['names'])
-      .map((n) => n.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-'))
-      .join('-v-')
-      .replaceAll(RegExp(r'-+'), '-');
+  final s = MatchSummary(m);
+  final teams =
+      [
+            for (final i in [0, 1]) posterTeamName(s, i),
+          ]
+          .map((n) => n.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-'))
+          .join('-v-')
+          .replaceAll(RegExp(r'-+'), '-');
   return 'creasetally-$teams.png';
 }
 
@@ -231,12 +236,15 @@ class _ShareMatchState extends State<ShareMatch> {
 /// Post text that goes with the image.
 String shareCaption(RowData m) {
   final cs = cards(m);
-  final names = ids(m['names']);
+  final s = MatchSummary(m);
+  final names = [
+    for (final i in [0, 1]) posterTeamName(s, i),
+  ];
   return [
     '${names.join(' v ')} · ${m['overs']}-over match',
     for (final (i, c) in cs.indexed)
       '${names[i]} ${c.score} (${overs(c.balls)} ov)',
-    resultText(m, cs),
+    s.decided || m['state'] != 'Live' ? posterStatus(s) : resultText(m, cs),
     '#cricket #CreaseTally',
   ].join('\n');
 }
