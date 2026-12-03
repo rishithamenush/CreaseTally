@@ -11,6 +11,9 @@ import 'package:creasetally/presentation/home.dart';
 import 'package:creasetally/presentation/reports.dart';
 import 'package:creasetally/presentation/scorer.dart';
 import 'package:creasetally/presentation/setup.dart';
+import 'package:creasetally/presentation/match_poster.dart';
+import 'package:creasetally/presentation/share_match.dart';
+import 'package:creasetally/domain/scorebook.dart';
 import 'package:creasetally/presentation/ui.dart';
 import 'package:flutter/material.dart' hide Card;
 import 'package:flutter/services.dart';
@@ -309,5 +312,45 @@ void main() {
     'bowler_pick',
     (t) =>
         shoot(t, 'bowler_pick', route: const Scorer('d1', 'g3'), height: 1200),
+  );
+
+  Future<void> poster(WidgetTester t, String id, PosterFormat f) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = f.size;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    seed();
+    assignPlayerAvatars(book.players);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: appTheme(),
+        home: MatchPoster(
+          match: matchIn(book.data, 'd1', id),
+          day: dayIn(book.data, 'd1'),
+          format: f,
+        ),
+      ),
+    );
+    await t.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    await t.pumpAndSettle();
+    await expectLater(
+      find.byType(MatchPoster),
+      matchesGoldenFile('out/poster_${id}_${f.name}.png'),
+    );
+  }
+
+  for (final id in ['g1', 'g2']) {
+    for (final f in PosterFormat.values) {
+      testWidgets('poster $id ${f.name}', (t) => poster(t, id, f));
+    }
+  }
+  testWidgets(
+    'share_screen',
+    (t) => shoot(t, 'share_screen', route: const ShareMatch('d1', 'g1')),
   );
 }

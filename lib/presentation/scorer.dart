@@ -1,7 +1,6 @@
 import '../domain/match_interruption.dart';
 import '../domain/unnamed_opposition.dart';
 import 'package:flutter/material.dart' hide Card;
-import 'package:share_plus/share_plus.dart';
 import '../domain/scorebook.dart';
 import '../domain/cricket.dart';
 import 'ui.dart';
@@ -11,6 +10,7 @@ import 'delivery_dialog.dart';
 import 'match_scoreboard.dart';
 import '../domain/match_summary.dart';
 import 'reports.dart';
+import 'share_match.dart';
 
 class Scorer extends StatelessWidget {
   final String day, id;
@@ -432,7 +432,7 @@ class Scorer extends StatelessWidget {
           if (cs.isNotEmpty)
             IconButton(
               tooltip: 'Share scorecard',
-              onPressed: () => Share.share(scoreText(m, cs)),
+              onPressed: () => go(c, ShareMatch(day, id)),
               icon: const Icon(Icons.ios_share_rounded, size: 21),
             ),
           if (menu.isNotEmpty)
