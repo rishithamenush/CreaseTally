@@ -204,23 +204,23 @@ void main() {
     await press(find.text('Choose opening players'));
     await press(find.text('Start scoring'));
     expect(find.text('6').hitTestable(), findsOneWidget);
-    expect(find.text('Opposition · Green'), findsOneWidget);
-    expect(find.text('Our team · Gold'), findsOneWidget);
-    expect(find.text('Facing · Alex'), findsOneWidget);
-    for (final score in ['2', '4', '6', '0 · Dot', '1', '6']) {
+    expect(find.text('Green v Gold'), findsOneWidget);
+    expect(find.byKey(const ValueKey('facing:Alex')), findsOneWidget);
+    for (final score in ['2', '4', '6', '0', '1', '6']) {
       await press(find.widgetWithText(FilledButton, score));
       if (score == '1') {
-        expect(find.text('Facing · Fury'), findsOneWidget);
-        expect(find.text('Facing · Alex'), findsNothing);
+        expect(find.byKey(const ValueKey('facing:Fury')), findsOneWidget);
+        expect(find.byKey(const ValueKey('facing:Alex')), findsNothing);
       }
     }
-    expect(find.text('19/0 (1.0 ov)'), findsOneWidget);
+    expect(find.text('19/0'), findsWidgets);
+    expect(find.text('Innings break'), findsWidgets);
     await press(find.text('Undo last delivery'));
     await press(find.text('Undo delivery'));
     await press(find.widgetWithText(FilledButton, '6'));
     await press(find.text('Start chase · Target 20'));
     await press(find.text('Start scoring'));
-    await press(find.widgetWithText(OutlinedButton, 'Wicket'));
+    await press(find.widgetWithText(FilledButton, 'Wicket'));
     await press(find.text('Save delivery'));
     await press(find.text('Confirm result'));
     expect(find.text('Match scorecard'), findsOneWidget);
@@ -228,7 +228,7 @@ void main() {
     expect(m['state'], 'Confirmed');
     expect(resultText(m, cards(m)), 'Green won by 19 runs');
     expect(find.text('Green won by 19 runs'), findsOneWidget);
-    expect(find.text('0/1 (0.1 ov)'), findsOneWidget);
+    expect(find.text('0/1'), findsWidgets);
     await t.pageBack();
     await t.pumpAndSettle();
     await press(find.text('View result'));
@@ -428,8 +428,21 @@ void main() {
     await press(find.text('History'));
     await press(find.text('Rain day'));
     await press(find.text('Day totals & leaders'));
-    expect(find.text('Most runs   Alex · 6'), findsOneWidget);
-    expect(find.text('Most wickets   Rishitha · 2'), findsOneWidget);
+    Finder leader(String award) =>
+        find.ancestor(of: find.text(award), matching: find.byType(Surface));
+    for (final (award, name, value) in [
+      ('Most runs', 'Alex', '6'),
+      ('Most wickets', 'Rishitha', '2'),
+    ]) {
+      expect(
+        find.descendant(of: leader(award), matching: find.text(name)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: leader(award), matching: find.text(value)),
+        findsOneWidget,
+      );
+    }
     final dayStats = records(book.days, squad, matchday: true);
     expect(dayStats['Alex']!.matches, 2);
     expect(dayStats['Rishitha']!.conceded, 6);

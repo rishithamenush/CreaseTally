@@ -60,6 +60,24 @@ class MatchSummary {
         : 'Opposition';
   }
 
+  /// Index of the winning side once the result is decided, null for a tie
+  /// or an undecided match.
+  int? get winner {
+    if (!decided || match['state'] == 'Abandoned') {
+      return null;
+    }
+    final chase = innings.last;
+    if (chase.total >= chase.target!) {
+      return 1;
+    }
+    return innings.first.total == chase.total ? null : 0;
+  }
+
+  /// Run rate for an innings, or null before the first legal ball.
+  double? runRate(int i) => i < innings.length && innings[i].balls > 0
+      ? innings[i].total * 6 / innings[i].balls
+      : null;
+
   String name(int i) => ids(match['names'])[i];
   String scoreLine(int i) => i < innings.length
       ? '${innings[i].score} (${overs(innings[i].balls)} ov)'

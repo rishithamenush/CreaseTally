@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as image;
 
 import '../domain/scorebook.dart';
-import 'design.dart' show paleMint;
+import 'design.dart' show portraitBackdrop;
 
 const _maxPhotoBytes = 20 * 1024 * 1024;
 const _portraitChannel = MethodChannel('creasetally/portrait');
@@ -125,9 +125,11 @@ Uint8List _plainBackdrop(image.Image source) {
     final sorted = values.toList()..sort();
     return sorted[sorted.length ~/ 2];
   }
+
   final rg = median(wall.map((p) => (p.r - p.g).toInt()));
   final bg = median(wall.map((p) => (p.b - p.g).toInt()));
-  int chroma(image.Pixel p) => math.max((p.r - p.g - rg).abs(), (p.b - p.g - bg).abs()).toInt();
+  int chroma(image.Pixel p) =>
+      math.max((p.r - p.g - rg).abs(), (p.b - p.g - bg).abs()).toInt();
   final spread = wall.map(chroma).toList()..sort();
   final tolerance = (spread[spread.length * 9 ~/ 10] + 4).clamp(6, 16);
   final lights = wall.map((p) => p.g.toInt()).toList()..sort();
@@ -141,7 +143,7 @@ Uint8List _plainBackdrop(image.Image source) {
     final index = y * w + x;
     if (visited[index] != 0) return;
     visited[index] = 1;
-    final pixel = source.getPixel(x,y);
+    final pixel = source.getPixel(x, y);
     if (chroma(pixel) > tolerance || pixel.g < dim || pixel.g > bright) return;
     alpha[index] = 0;
     queue[tail++] = index;
@@ -162,7 +164,12 @@ Uint8List _plainBackdrop(image.Image source) {
     if (y > 0) visit(x, y - 1);
     if (y + 1 < h) visit(x, y + 1);
   }
-  final matte = image.Image.fromBytes(width: w, height: h, bytes: alpha.buffer, numChannels: 1);
+  final matte = image.Image.fromBytes(
+    width: w,
+    height: h,
+    bytes: alpha.buffer,
+    numChannels: 1,
+  );
   return image.gaussianBlur(matte, radius: 1).toUint8List();
 }
 
@@ -201,7 +208,7 @@ String _finishPortrait(
     alpha = _plainBackdrop(pixels);
   }
 
-  final background = paleMint.toARGB32();
+  final background = portraitBackdrop.toARGB32();
   final red = (background >> 16) & 255,
       green = (background >> 8) & 255,
       blue = background & 255;

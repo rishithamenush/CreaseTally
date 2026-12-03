@@ -4,58 +4,426 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'club_portrait.dart';
 
-const ink = Color(0xff122939),
-    green = Color(0xff125a59),
-    mint = Color(0xff95ebc8),
-    lime = Color(0xffcaee83),
-    paleMint = Color(0xffdef4ea),
-    warmWhite = Color(0xfffffdf7),
-    paper = Color(0xfff7f5ee),
-    muted = Color(0xff546875),
-    coral = Color(0xfff7a380),
-    line = Color(0xffdbe3e1);
-const boardGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [Color(0xff102c31), Color(0xff164a48)],
-);
-TextStyle displayStyle(double size, {Color color = ink}) => TextStyle(
-  fontFamily: 'Score Slab',
+// ── Colour ──────────────────────────────────────────────────────────────────
+// Neutral canvas, white surfaces and one brand green, like the scoring apps
+// people already use. Colour is reserved for meaning: live, boundaries,
+// wickets and extras.
+const ink = Color(0xff101828),
+    ink2 = Color(0xff344054),
+    muted = Color(0xff667085),
+    faint = Color(0xff98A2B3),
+    line = Color(0xffE4E7EC),
+    canvas = Color(0xffF2F4F7),
+    surface = Colors.white,
+    brand = Color(0xff0E6B5C),
+    brandTint = Color(0xffE4F1EE),
+    board = Color(0xff102C31),
+    boardLine = Color(0xff23464C),
+    boardText = Color(0xffA9BFC2),
+    lime = Color(0xffCAEE83),
+    live = Color(0xffE5383B),
+    four = Color(0xff2F6FE4),
+    six = Color(0xff7A4DE0),
+    out = Color(0xffD92D20),
+    outTint = Color(0xffFEE4E2),
+    amber = Color(0xffB54708),
+    amberTint = Color(0xffFEF0C7),
+    // Soft backdrop baked into cut-out player photos.
+    portraitBackdrop = Color(
+      0xffDEF4EA,
+    );
+
+// ── Type ────────────────────────────────────────────────────────────────────
+const _family = 'Score Sans';
+const _tabular = [FontFeature.tabularFigures()];
+
+TextStyle titleStyle(double size, {Color color = ink}) => TextStyle(
+  fontFamily: _family,
   fontSize: size,
-  height: 1.12,
-  letterSpacing: -.8,
+  height: 1.2,
+  letterSpacing: size >= 24 ? -.4 : -.1,
   color: color,
-  fontWeight: FontWeight.w800,
-  fontVariations: const [FontVariation('wght', 800)],
-  fontFeatures: const [FontFeature.tabularFigures()],
+  fontWeight: FontWeight.w700,
 );
+
+/// Scores, figures and other numbers that sit in columns.
+TextStyle numStyle(
+  double size, {
+  Color color = ink,
+  FontWeight weight = FontWeight.w700,
+}) => TextStyle(
+  fontFamily: _family,
+  fontSize: size,
+  height: 1.1,
+  color: color,
+  fontWeight: weight,
+  fontFeatures: _tabular,
+);
+
+const labelStyle = TextStyle(
+  fontFamily: _family,
+  fontSize: 12,
+  fontWeight: FontWeight.w500,
+  color: muted,
+  fontFeatures: _tabular,
+);
+
+ThemeData appTheme() {
+  final radius = BorderRadius.circular(10);
+  final scheme = ColorScheme.fromSeed(
+    seedColor: brand,
+    primary: brand,
+    onPrimary: Colors.white,
+    primaryContainer: brandTint,
+    onPrimaryContainer: brand,
+    secondaryContainer: brandTint,
+    onSecondaryContainer: brand,
+    surface: surface,
+    onSurface: ink,
+    onSurfaceVariant: muted,
+    outline: line,
+    outlineVariant: line,
+    error: out,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    fontFamily: _family,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: canvas,
+    dividerColor: line,
+    splashFactory: InkRipple.splashFactory,
+    dividerTheme: const DividerThemeData(color: line, thickness: 1, space: 1),
+    textTheme: const TextTheme(
+      bodyLarge: TextStyle(fontSize: 15, color: ink, height: 1.35),
+      bodyMedium: TextStyle(fontSize: 14, color: ink2, height: 1.35),
+      bodySmall: TextStyle(fontSize: 12, color: muted),
+      titleMedium: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
+      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: surface,
+      foregroundColor: ink,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: .5,
+      shadowColor: line,
+      centerTitle: false,
+      titleSpacing: 4,
+      titleTextStyle: TextStyle(
+        fontFamily: _family,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: ink,
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 64,
+      elevation: 0,
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: brandTint,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(
+          fontFamily: _family,
+          fontSize: 12,
+          fontWeight: s.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+          color: s.contains(WidgetState.selected) ? brand : muted,
+        ),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          size: 24,
+          color: s.contains(WidgetState.selected) ? brand : muted,
+        ),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        textStyle: const TextStyle(
+          fontFamily: _family,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 44),
+        foregroundColor: ink,
+        side: const BorderSide(color: line),
+        textStyle: const TextStyle(
+          fontFamily: _family,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: brand,
+        textStyle: const TextStyle(
+          fontFamily: _family,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(foregroundColor: ink2),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: surface,
+      selectedColor: brandTint,
+      disabledColor: canvas,
+      side: const BorderSide(color: line),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      labelStyle: const TextStyle(
+        fontFamily: _family,
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: ink,
+      ),
+      checkmarkColor: brand,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: canvas,
+      isDense: false,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      labelStyle: const TextStyle(color: muted),
+      floatingLabelStyle: const TextStyle(color: brand),
+      border: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: const BorderSide(color: brand, width: 1.5),
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) =>
+            s.contains(WidgetState.selected) ? brand : const Color(0xffD0D5DD),
+      ),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      side: const BorderSide(color: Color(0xffD0D5DD), width: 1.5),
+    ),
+    listTileTheme: const ListTileThemeData(
+      iconColor: muted,
+      titleTextStyle: TextStyle(
+        fontFamily: _family,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
+      subtitleTextStyle: TextStyle(
+        fontFamily: _family,
+        fontSize: 13,
+        color: muted,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: ink,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+      textStyle: const TextStyle(fontFamily: _family, fontSize: 15, color: ink),
+    ),
+    expansionTileTheme: const ExpansionTileThemeData(
+      shape: Border(),
+      collapsedShape: Border(),
+      tilePadding: EdgeInsets.symmetric(horizontal: 16),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: brand),
+  );
+}
+
+// ── Surfaces ────────────────────────────────────────────────────────────────
 final panelShape = RoundedRectangleBorder(
-  borderRadius: BorderRadius.circular(18),
+  borderRadius: BorderRadius.circular(12),
   side: const BorderSide(color: line),
 );
 
-(Color, Color) _playerPalette(String id) {
-  const palettes = [
-    (Color(0xffbce8d9), Color(0xff155f5a)),
-    (Color(0xffffd7c3), Color(0xff944831)),
-    (Color(0xffd5ddfb), Color(0xff454c87)),
-    (Color(0xfff1e4ad), Color(0xff715a23)),
-  ];
-  return palettes[id.runes.fold<int>(0, (a, v) => (31 * a + v) & 0x7fffffff) %
-      palettes.length];
+/// White rounded container used for every card in the app.
+class Surface extends StatelessWidget {
+  const Surface({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.onTap,
+    this.margin = const EdgeInsets.only(bottom: 10),
+    super.key,
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding, margin;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: Material(
+      color: surface,
+      shape: panelShape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    ),
+  );
 }
 
-String _initials(String name) {
-  final words = name.trim().split(RegExp(r'\s+'));
-  if (words.first.isEmpty) {
-    return '';
+/// A rounded group of rows separated by hairlines, as in a settings list.
+class Group extends StatelessWidget {
+  const Group(this.children, {super.key});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Surface(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const Divider(indent: 16),
+          child,
+        ],
+      ],
+    ),
+  );
+}
+
+enum Tone { live, paused, done, open, neutral }
+
+/// Small status label: LIVE, Paused, Result, Open…
+class StatusPill extends StatelessWidget {
+  const StatusPill(this.text, this.tone, {this.onDark = false, super.key});
+  final String text;
+  final Tone tone;
+  final bool onDark;
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (tone) {
+      Tone.live => (live, Colors.white),
+      Tone.paused => (amberTint, amber),
+      Tone.open => (brandTint, brand),
+      Tone.done => onDark ? (boardLine, Colors.white) : (canvas, ink2),
+      Tone.neutral => (canvas, muted),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (tone == Tone.live) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              fontFamily: _family,
+              color: fg,
+              fontSize: 11,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+              letterSpacing: tone == Tone.live ? .6 : .1,
+            ),
+          ),
+        ],
+      ),
+    );
   }
-  return [
-    words.first.characters.first,
-    if (words.length > 1) words.last.characters.first,
-  ].join().toUpperCase();
 }
 
+/// One delivery in an over, coloured like a broadcast ball tracker.
+class BallDot extends StatelessWidget {
+  const BallDot(this.chip, {this.size = 32, super.key});
+  final String chip;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final ruling = chip.startsWith('Ruling');
+    final wicket = chip.endsWith('W') && !ruling;
+    final extra = ruling || RegExp(r'^(Wd|Nb|B|Lb)').hasMatch(chip);
+    final (Color bg, Color fg, Color? border) = wicket
+        ? (out, Colors.white, null)
+        : chip == '6'
+        ? (six, Colors.white, null)
+        : chip == '4'
+        ? (four, Colors.white, null)
+        : extra
+        ? (amberTint, amber, null)
+        : chip == '0'
+        ? (surface, muted, line)
+        : (surface, ink, const Color(0xffD0D5DD));
+    final label = ruling
+        ? 'UR'
+        : chip
+              .replaceAll('Wd', 'wd')
+              .replaceAll('Nb', 'nb')
+              .replaceAll('Lb', 'lb')
+              .replaceAll('B+', 'b');
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: bg,
+        shape: BoxShape.circle,
+        border: border == null ? null : Border.all(color: border, width: 1.2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            chip == '0' ? '•' : label,
+            textScaler: TextScaler.noScaling,
+            style: numStyle(
+              chip == '0' ? 16 : (label.length > 2 ? 10.5 : 13),
+              color: fg,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── Avatars ─────────────────────────────────────────────────────────────────
 class PlayerAvatar extends StatefulWidget {
   const PlayerAvatar({
     required this.slot,
@@ -118,89 +486,50 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
   }
 }
 
-class JerseyAvatar extends StatelessWidget {
-  const JerseyAvatar(this.id, this.name, {this.size = 48, super.key});
-  final String id, name;
+String initials(String name) {
+  final words = name
+      .replaceAll(RegExp(r'\(.*\)'), '')
+      .trim()
+      .split(RegExp(r'\s+'));
+  if (words.first.isEmpty) {
+    return '';
+  }
+  if (words.length > 1 && RegExp(r'^\d+$').hasMatch(words.last)) {
+    return '${words.first.characters.first}${words.last}'.toUpperCase();
+  }
+  return [
+    words.first.characters.first,
+    if (words.length > 1) words.last.characters.first,
+  ].join().toUpperCase();
+}
+
+/// Neutral initials disc for players without a roster portrait.
+class InitialsAvatar extends StatelessWidget {
+  const InitialsAvatar(this.name, {this.size = 36, super.key});
+  final String name;
   final double size;
   @override
-  Widget build(BuildContext context) {
-    final palette = _playerPalette(id);
-    final initials = _initials(name);
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: palette.$1,
-          borderRadius: BorderRadius.circular(size * .28),
-        ),
-        child: CustomPaint(
-          painter: _Shirt(palette.$2, palette.$1),
-          child: Align(
-            alignment: const Alignment(0, .28),
-            child: Text(
-              initials,
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(
-                fontFamily: 'Score Sans',
-                fontSize: size * .19,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: canvas, shape: BoxShape.circle),
+      child: Text(
+        initials(name),
+        textScaler: TextScaler.noScaling,
+        style: TextStyle(
+          fontFamily: _family,
+          fontSize: size * .36,
+          fontWeight: FontWeight.w700,
+          color: ink2,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _Shirt extends CustomPainter {
-  const _Shirt(this.color, this.stripe);
-  final Color color, stripe;
-  @override
-  void paint(Canvas c, Size size) {
-    c.save();
-    c.scale(size.width / 64, size.height / 64);
-    final shirt = Path()
-      ..moveTo(22, 14)
-      ..lineTo(12, 19)
-      ..lineTo(6, 30)
-      ..lineTo(15, 35)
-      ..lineTo(19, 29)
-      ..lineTo(19, 51)
-      ..quadraticBezierTo(32, 54, 45, 51)
-      ..lineTo(45, 29)
-      ..lineTo(49, 35)
-      ..lineTo(58, 30)
-      ..lineTo(52, 19)
-      ..lineTo(42, 14)
-      ..lineTo(37, 13)
-      ..quadraticBezierTo(32, 19, 27, 13)
-      ..close();
-    c.drawPath(shirt, Paint()..color = color);
-    c.clipPath(shirt);
-    final stitch = Paint()
-      ..color = stripe
-      ..strokeWidth = 2;
-    c.drawLine(const Offset(23, 14), const Offset(10, 31), stitch);
-    c.drawLine(const Offset(41, 14), const Offset(54, 31), stitch);
-    c.drawPath(
-      Path()
-        ..moveTo(25, 13)
-        ..quadraticBezierTo(32, 27, 39, 13),
-      Paint()
-        ..color = stripe
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(_Shirt old) => color != old.color || stripe != old.stripe;
-}
-
+// ── Sheets ──────────────────────────────────────────────────────────────────
 Future<T?> showScoreSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -208,11 +537,11 @@ Future<T?> showScoreSheet<T>({
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: paper,
-  barrierColor: ink.withValues(alpha: .55),
+  backgroundColor: surface,
+  barrierColor: ink.withValues(alpha: .45),
   constraints: const BoxConstraints(maxWidth: 600),
   shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
   ),
   builder: (c) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
@@ -225,102 +554,61 @@ class ScoreSheet extends StatelessWidget {
     required this.title,
     required this.content,
     required this.actions,
-    required this.icon,
     super.key,
   });
   final Widget title, content;
   final List<Widget> actions;
-  final IconData icon;
   @override
   Widget build(BuildContext c) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Center(
           child: Container(
-            width: 40,
+            width: 36,
             height: 4,
             decoration: BoxDecoration(
               color: line,
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: mint,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: ink, size: 21),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: DefaultTextStyle(style: displayStyle(23), child: title),
-            ),
-          ],
-        ),
+        const SizedBox(height: 16),
+        DefaultTextStyle(style: titleStyle(19), child: title),
         const SizedBox(height: 14),
         Flexible(
-          child: content is SingleChildScrollView
-              ? content
-              : SingleChildScrollView(child: content),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(fontSize: 15, color: ink2, height: 1.4),
+            child: content is SingleChildScrollView
+                ? content
+                : SingleChildScrollView(child: content),
+          ),
         ),
-        const SizedBox(height: 10),
-        const Divider(height: 1, color: line),
-        const SizedBox(height: 8),
-        OverflowBar(
-          alignment: MainAxisAlignment.end,
-          spacing: 8,
-          children: actions,
-        ),
+        if (actions.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              for (final (i, a) in actions.indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(
+                  flex: i == actions.length - 1 ? 3 : 2,
+                  child: a is TextButton
+                      ? OutlinedButton(
+                          onPressed: a.onPressed,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          child: a.child!,
+                        )
+                      : a,
+                ),
+              ],
+            ],
+          ),
+        ],
       ],
     ),
   );
 }
-
-Widget identityBanner({
-  required String label,
-  required String title,
-  required Widget symbol,
-  String? subtitle,
-}) => Container(
-  padding: const EdgeInsets.all(18),
-  decoration: BoxDecoration(
-    gradient: boardGradient,
-    borderRadius: BorderRadius.circular(20),
-  ),
-  child: Row(
-    children: [
-      symbol,
-      const SizedBox(width: 16),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label.toUpperCase(),
-              style: const TextStyle(
-                color: mint,
-                letterSpacing: 1.35,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(title, style: displayStyle(25, color: Colors.white)),
-            if (subtitle != null) ...[
-              const SizedBox(height: 6),
-              Text(subtitle, style: const TextStyle(color: Color(0xffd2e4e2))),
-            ],
-          ],
-        ),
-      ),
-    ],
-  ),
-);

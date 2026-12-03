@@ -8,6 +8,7 @@ import '../domain/match_summary.dart';
 import 'scorer.dart';
 import 'reports.dart';
 import 'player_photo.dart';
+import 'match_scoreboard.dart';
 
 Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
   String name = existing?['name'] ?? '',
@@ -47,7 +48,6 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
     context: context,
     builder: (c) => StatefulBuilder(
       builder: (c, set) => ScoreSheet(
-        icon: Icons.person_add_alt,
         title: Text(existing == null ? 'Add player' : 'Edit player'),
         content: SingleChildScrollView(
           child: Column(
@@ -55,8 +55,8 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
             children: [
               Row(
                 children: [
-                  PlayerAvatar(slot: avatarSlot, photo: photo, size: 56),
-                  const SizedBox(width: 12),
+                  PlayerAvatar(slot: avatarSlot, photo: photo, size: 64),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -103,7 +103,7 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
                   photoError,
                   style: TextStyle(color: Theme.of(c).colorScheme.error),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               TextFormField(
                 initialValue: name,
                 autofocus: existing == null,
@@ -120,9 +120,12 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
                 onChanged: (s) => nick = s,
               ),
               if (error.isNotEmpty)
-                Text(
-                  error,
-                  style: TextStyle(color: Theme.of(c).colorScheme.error),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    error,
+                    style: TextStyle(color: Theme.of(c).colorScheme.error),
+                  ),
                 ),
             ],
           ),
@@ -218,125 +221,172 @@ class _DaySetupState extends State<DaySetup> {
     }
   }
 
+  Future<void> submit(BuildContext c) async {
+    if (title.trim().isEmpty || selected.isEmpty) {
+      notice('Name the matchday and select at least one player.');
+      return;
+    }
+    final id = widget.id ?? uid();
+    final ok = await save((b) {
+      final fields = {
+        'name': title.trim(),
+        'date': DateTime(date.year, date.month, date.day).toIso8601String(),
+        'zone': date.timeZoneName,
+        'squad': selected.toList(),
+      };
+      if (widget.id == null) {
+        rows(
+          b['days'],
+        ).add({'id': id, 'closed': false, 'matches': <RowData>[], ...fields});
+      } else {
+        dayIn(b, id).addAll(fields);
+      }
+    });
+    if (c.mounted && ok) {
+      if (widget.id == null) {
+        Navigator.pushReplacement(
+          c,
+          MaterialPageRoute(builder: (_) => DayView(id)),
+        );
+      } else {
+        Navigator.pop(c);
+      }
+    }
+  }
+
   @override
-  Widget build(BuildContext c) => watch(
-    () => page(widget.id == null ? 'Create matchday' : 'Edit matchday', [
-      heading('Session details'),
-      TextFormField(
-        initialValue: title,
-        decoration: const InputDecoration(labelText: 'Matchday name'),
-        onChanged: (s) => title = s,
-      ),
-      const SizedBox(height: 10),
-      tile(
-        dateLabel(date.toIso8601String()),
-        'Matchday date',
-        Icons.calendar_month,
-        () async {
-          final v = await showDatePicker(
-            context: c,
-            initialDate: date,
-            firstDate: DateTime(1900),
-            lastDate: DateTime(2200),
-          );
-          if (v != null) {
-            setState(() => date = v);
-          }
-        },
-      ),
-      heading('Today’s squad'),
-      Wrap(
-        spacing: 8,
-        children: [
-          TextButton.icon(
-            onPressed: () async {
-              final id = await editPlayer(c);
-              if (id != null && mounted) {
-                setState(() => selected.add(id));
-              }
-            },
-            icon: const Icon(Icons.person_add_alt),
-            label: const Text('Add player'),
-          ),
-          if (book.days.any((d) => d['id'] != widget.id))
-            TextButton(
-              onPressed: () => setState(() {
-                selected.clear();
-                selected.addAll(locked);
-                selected.addAll(
-                  ids(
-                    book.days.lastWhere((d) => d['id'] != widget.id)['squad'],
-                  ).where(
-                    (id) =>
-                        book.roster.any((p) => p['id'] == id && !p['archived']),
+  Widget build(BuildContext c) => watch(() {
+    final players = book.players
+        .where((p) => !p['archived'] || selected.contains(p['id']))
+        .toList();
+    return page(
+      widget.id == null ? 'Create matchday' : 'Edit matchday',
+      [
+        heading('Session details'),
+        Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                initialValue: title,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Matchday name'),
+                onChanged: (s) => title = s,
+              ),
+              const SizedBox(height: 10),
+              Material(
+                color: canvas,
+                borderRadius: BorderRadius.circular(10),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                );
-              }),
-              child: const Text('Select last squad'),
-            ),
-        ],
-      ),
-      for (final p in book.players.where(
-        (p) => !p['archived'] || selected.contains(p['id']),
-      ))
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(book.name(p['id'])),
-          value: selected.contains(p['id']),
-          onChanged: locked.contains(p['id'])
-              ? null
-              : (v) => setState(
-                  () => v == true
-                      ? selected.add(p['id'])
-                      : selected.remove(p['id']),
+                  leading: const Icon(Icons.event_outlined, color: brand),
+                  title: Text(dateLabel(date.toIso8601String())),
+                  subtitle: const Text('Matchday date'),
+                  trailing: const Icon(Icons.edit_calendar_outlined, size: 20),
+                  onTap: () async {
+                    final v = await showDatePicker(
+                      context: c,
+                      initialDate: date,
+                      firstDate: DateTime(1900),
+                      lastDate: DateTime(2200),
+                    );
+                    if (v != null) {
+                      setState(() => date = v);
+                    }
+                  },
                 ),
+              ),
+            ],
+          ),
         ),
-      const SizedBox(height: 12),
-      action(
-        'Save matchday · ${selected.length} players',
-        Icons.check,
-        () async {
-          if (title.trim().isEmpty || selected.isEmpty) {
-            notice('Name the matchday and select at least one player.');
-            return;
-          }
-          final id = widget.id ?? uid();
-          final ok = await save((b) {
-            final fields = {
-              'name': title.trim(),
-              'date': DateTime(
-                date.year,
-                date.month,
-                date.day,
-              ).toIso8601String(),
-              'zone': date.timeZoneName,
-              'squad': selected.toList(),
-            };
-            if (widget.id == null) {
-              rows(b['days']).add({
-                'id': id,
-                'closed': false,
-                'matches': <RowData>[],
-                ...fields,
-              });
-            } else {
-              dayIn(b, id).addAll(fields);
-            }
-          });
-          if (c.mounted && ok) {
-            if (widget.id == null) {
-              Navigator.pushReplacement(
-                c,
-                MaterialPageRoute(builder: (_) => DayView(id)),
-              );
-            } else {
-              Navigator.pop(c);
-            }
-          }
-        },
+        heading(
+          'Today’s squad',
+          trailing: Text(
+            '${selected.length} selected',
+            style: labelStyle.copyWith(fontSize: 13),
+          ),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () async {
+                final id = await editPlayer(c);
+                if (id != null && mounted) {
+                  setState(() => selected.add(id));
+                }
+              },
+              icon: const Icon(Icons.person_add_alt, size: 18),
+              label: const Text('Add player'),
+            ),
+            if (book.days.any((d) => d['id'] != widget.id))
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  selected.clear();
+                  selected.addAll(locked);
+                  selected.addAll(
+                    ids(
+                      book.days.lastWhere((d) => d['id'] != widget.id)['squad'],
+                    ).where(
+                      (id) => book.roster.any(
+                        (p) => p['id'] == id && !p['archived'],
+                      ),
+                    ),
+                  );
+                }),
+                icon: const Icon(Icons.history_rounded, size: 18),
+                label: const Text('Select last squad'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (players.isEmpty)
+          emptyState(
+            Icons.groups_outlined,
+            'No players yet',
+            'Add the people playing today. They stay on your roster for next time.',
+          )
+        else
+          Group([
+            for (final p in players)
+              CheckboxListTile(
+                contentPadding: const EdgeInsets.only(left: 14, right: 10),
+                secondary: PlayerAvatar(
+                  slot: p['avatarSlot'] ?? 0,
+                  photo: p['photo'],
+                  size: 36,
+                ),
+                title: Text(
+                  book.name(p['id']),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: locked.contains(p['id'])
+                    ? const Text('Already playing today')
+                    : null,
+                value: selected.contains(p['id']),
+                onChanged: locked.contains(p['id'])
+                    ? null
+                    : (v) => setState(
+                        () => v == true
+                            ? selected.add(p['id'])
+                            : selected.remove(p['id']),
+                      ),
+              ),
+          ]),
+      ],
+      bottom: action(
+        'Save matchday · ${plural(selected.length, 'player')}',
+        Icons.check_rounded,
+        () => submit(c),
       ),
-    ]),
-  );
+    );
+  });
 }
 
 class DayView extends StatelessWidget {
@@ -345,17 +395,29 @@ class DayView extends StatelessWidget {
   @override
   Widget build(BuildContext c) => watch(() {
     final d = dayIn(book.data, id), ms = rows(d['matches']);
+    final closed = d['closed'] as bool;
     return page('Matchday', [
-      identityBanner(
-        label: dateLabel(d['date']),
-        title: d['name'],
-        symbol: const Icon(Icons.calendar_month, color: mint, size: 34),
-        subtitle:
-            '${ids(d['squad']).length} players · ${ms.length} matches · ${d['closed'] ? 'Closed' : 'Open'}',
+      const SizedBox(height: 8),
+      Text(dateLabel(d['date']), style: labelStyle.copyWith(fontSize: 13)),
+      const SizedBox(height: 2),
+      Text(d['name'], style: titleStyle(24)),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          StatusPill(
+            closed ? 'Closed' : 'Open',
+            closed ? Tone.neutral : Tone.open,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            '${plural(ids(d['squad']).length, 'player')} · ${plural(ms.length, 'match', 'matches')}',
+            style: const TextStyle(color: muted, fontSize: 13.5),
+          ),
+        ],
       ),
       const SizedBox(height: 16),
-      if (!d['closed'])
-        action('New match this day', Icons.add, () async {
+      if (!closed)
+        action('New match this day', Icons.add_rounded, () async {
           if (book.roster
                   .where((p) => ids(d['squad']).contains(p['id']))
                   .length <
@@ -368,47 +430,53 @@ class DayView extends StatelessWidget {
         }),
       heading('Matches'),
       if (ms.isEmpty)
-        panel(
-          const Text(
-            'Create the first match to choose sides and opening players.',
-          ),
+        emptyState(
+          Icons.sports_cricket_outlined,
+          'No matches yet',
+          'Create the first match to choose sides and opening players.',
         ),
       for (final (i, m) in ms.indexed)
         matchTile(c, id, i, m, allowDelete: true),
-      heading('Matchday report'),
-      tile(
-        'Day totals & leaders',
-        'Batting, bowling and all match results',
-        Icons.leaderboard_outlined,
-        () => go(c, Report(id)),
-      ),
-      if (!d['closed']) ...[
-        tile(
-          'Manage squad',
-          'Add late arrivals or update attendance',
-          Icons.group_outlined,
-          () => go(c, DaySetup(id: id)),
+      heading('Matchday'),
+      Group([
+        row(
+          'Day totals & leaders',
+          'Batting, bowling and all match results',
+          Icons.leaderboard_outlined,
+          () => go(c, Report(id)),
         ),
-        TextButton(
-          onPressed: () async {
-            if (ms.any((m) => m['state'] == 'Live' || m['state'] == 'Paused')) {
-              notice(
-                'Finish or cancel live and paused matches before closing the day.',
-              );
-              return;
-            }
-            if (await confirm(
-              c,
-              'Close matchday?',
-              'All match results and player totals will stay available in History.',
-              'Close matchday',
-            )) {
-              await save((b) => dayIn(b, id)['closed'] = true);
-            }
-          },
-          child: const Text('Close matchday'),
-        ),
-      ],
+        if (!closed)
+          row(
+            'Manage squad',
+            'Add late arrivals or update attendance',
+            Icons.group_outlined,
+            () => go(c, DaySetup(id: id)),
+          ),
+        if (!closed)
+          row(
+            'Close matchday',
+            'Results stay available in History',
+            Icons.lock_outline_rounded,
+            () async {
+              if (ms.any(
+                (m) => m['state'] == 'Live' || m['state'] == 'Paused',
+              )) {
+                notice(
+                  'Finish or cancel live and paused matches before closing the day.',
+                );
+                return;
+              }
+              if (await confirm(
+                c,
+                'Close matchday?',
+                'All match results and player totals will stay available in History.',
+                'Close matchday',
+              )) {
+                await save((b) => dayIn(b, id)['closed'] = true);
+              }
+            },
+          ),
+      ]),
     ]);
   });
 }
@@ -419,51 +487,23 @@ Widget matchTile(
   int index,
   RowData m, {
   bool allowDelete = false,
-}) {
-  final summary = MatchSummary(m);
-  void open() => go(c, Scorer(d, m['id']));
-  return panel(
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: InkWell(
-                onTap: open,
-                child: Text(
-                  'Game ${index + 1} · ${ids(m['names']).join(' vs ')}',
-                  style: displayStyle(18),
-                ),
-              ),
-            ),
-            if (allowDelete)
-              deleteButton(
-                c,
-                'match',
-                'Delete game ${index + 1}, ${ids(m['names']).join(' vs ')}? Its deliveries and figures will be removed from all totals.',
-                (b) => deleteMatch(b, d, m['id']),
-              ),
-          ],
-        ),
-        for (final i in [0, 1])
-          Text('${summary.name(i)} · ${summary.scoreLine(i)}'),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            summary.status,
-            style: const TextStyle(color: green, fontWeight: FontWeight.w600),
-          ),
-        ),
-        action(
-          summary.actionLabel,
-          summary.live ? Icons.sports_cricket : Icons.scoreboard_outlined,
-          open,
-        ),
-      ],
-    ),
-  );
-}
+  String? caption,
+  String? note,
+}) => MatchCard(
+  match: m,
+  index: index,
+  caption: caption,
+  note: note == null || note.isEmpty ? null : note,
+  onTap: () => go(c, Scorer(d, m['id'])),
+  trailing: allowDelete
+      ? deleteButton(
+          c,
+          'match',
+          'Delete game ${index + 1}, ${ids(m['names']).join(' vs ')}? Its deliveries and figures will be removed from all totals.',
+          (b) => deleteMatch(b, d, m['id']),
+        )
+      : null,
+);
 
 class MatchSetup extends StatefulWidget {
   final String day;
@@ -479,7 +519,7 @@ class _MatchSetupState extends State<MatchSetup> {
   Iterable<String> get available => ids(
     dayIn(book.data, widget.day)['squad'],
   ).where((id) => book.roster.any((p) => p['id'] == id));
-  String limit = '7';
+  final limit = TextEditingController(text: '7');
   bool unnamed = true;
   String oppositionSize = '';
   @override
@@ -503,129 +543,201 @@ class _MatchSetupState extends State<MatchSetup> {
           teams[i].addAll(ids(m['sides'][previous]).where(available.contains));
         }
       }
-      limit = m['overs'].toString();
+      limit.text = m['overs'].toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    limit.dispose();
+    super.dispose();
+  }
+
+  Future<void> create(BuildContext c) async {
+    final n = int.tryParse(limit.text);
+    final count = oppositionSize.trim().isEmpty
+        ? teams[0].length
+        : int.tryParse(oppositionSize.trim());
+    if (unnamed && (count == null || count < 2 || count > 99)) {
+      notice('Enter 2–99 opposition players.');
+      return;
+    }
+    if (n == null ||
+        n < 1 ||
+        n > 100 ||
+        teams[0].length < 2 ||
+        !unnamed &&
+            (teams[1].length < 2 ||
+                teams[0].intersection(teams[1]).isNotEmpty) ||
+        names.any((s) => s.trim().isEmpty) ||
+        names[0].trim().toLowerCase() == names[1].trim().toLowerCase()) {
+      notice(
+        'Use distinct team names, at least two players per side and 1–100 overs.',
+      );
+      return;
+    }
+    final id = uid();
+    final sides = [
+      teams[0].toList(),
+      unnamed ? opponentBatters(id, count!) : teams[1].toList(),
+    ];
+    final ok = await save(
+      (b) => rows(dayIn(b, widget.day)['matches']).add({
+        'id': id,
+        'ourSide': first,
+        'names': [names[first].trim(), names[1 - first].trim()],
+        'unnamedOpposition': unnamed,
+        'sides': [sides[first], sides[1 - first]],
+        'overs': n,
+        'state': 'Live',
+        'innings': <RowData>[],
+        'revisions': <RowData>[],
+      }),
+    );
+    if (c.mounted && ok) {
+      Navigator.pushReplacement(
+        c,
+        MaterialPageRoute(builder: (_) => Scorer(widget.day, id)),
+      );
     }
   }
 
   @override
   Widget build(BuildContext c) => watch(
-    () => page('Match setup', [
-      heading('Format'),
-      TextFormField(
-        initialValue: limit,
-        keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: 'Overs per innings'),
-        onChanged: (s) => limit = s,
-      ),
-      for (final i in [0, 1]) ...[
-        heading(
-          i == 1 && unnamed
-              ? 'Opposition'
-              : '${i == 0 ? 'Our team' : 'Opposition'} · ${teams[i].length} players',
-        ),
-        TextFormField(
-          initialValue: names[i],
-          decoration: const InputDecoration(labelText: 'Team name'),
-          onChanged: (s) => setState(() => names[i] = s),
-        ),
-        const SizedBox(height: 8),
-        if (i == 1)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Opposition names unknown'),
-            subtitle: const Text('Track our players and the opposition total.'),
-            value: unnamed,
-            onChanged: (v) => setState(() {
-              unnamed = v;
-              if (!v) {
-                teams[1].removeAll(teams[0]);
-              }
-            }),
-          ),
-        if (i == 1 && unnamed)
-          TextFormField(
-            initialValue: oppositionSize,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: 'Opposition player count',
-              hintText: 'Same as our team (${teams[0].length})',
-              helperText: 'Used for all-out and the winning margin.',
-            ),
-            onChanged: (s) => oppositionSize = s,
-          )
-        else
-          Wrap(
-            spacing: 6,
+    () => page(
+      'Match setup',
+      [
+        heading('Format'),
+        Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final id in available)
-                FilterChip(
-                  label: Text(book.name(id)),
-                  selected: teams[i].contains(id),
-                  onSelected: !(unnamed && i == 0) && teams[1 - i].contains(id)
-                      ? null
-                      : (v) => setState(
-                          () => v ? teams[i].add(id) : teams[i].remove(id),
-                        ),
+              TextFormField(
+                controller: limit,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Overs per innings',
                 ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final n in ['5', '6', '8', '10', '20'])
+                    ChoiceChip(
+                      label: Text('$n overs'),
+                      showCheckmark: false,
+                      selected: limit.text.trim() == n,
+                      onSelected: (_) => setState(() => limit.text = n),
+                    ),
+                ],
+              ),
             ],
           ),
+        ),
+        for (final i in [0, 1]) ...[
+          heading(
+            i == 1 && unnamed
+                ? 'Opposition'
+                : '${i == 0 ? 'Our team' : 'Opposition'} · ${plural(teams[i].length, 'player')}',
+          ),
+          Surface(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  initialValue: names[i],
+                  decoration: const InputDecoration(labelText: 'Team name'),
+                  onChanged: (s) => setState(() => names[i] = s),
+                ),
+                const SizedBox(height: 6),
+                if (i == 1)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Opposition names unknown'),
+                    subtitle: const Text(
+                      'Track our players and the opposition total.',
+                    ),
+                    value: unnamed,
+                    onChanged: (v) => setState(() {
+                      unnamed = v;
+                      if (!v) {
+                        teams[1].removeAll(teams[0]);
+                      }
+                    }),
+                  ),
+                if (i == 1 && unnamed)
+                  TextFormField(
+                    initialValue: oppositionSize,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Opposition player count',
+                      hintText: 'Same as our team (${teams[0].length})',
+                      helperText: 'Used for all-out and the winning margin.',
+                    ),
+                    onChanged: (s) => oppositionSize = s,
+                  )
+                else ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final id in available)
+                        FilterChip(
+                          label: Text(book.name(id)),
+                          selected: teams[i].contains(id),
+                          onSelected:
+                              !(unnamed && i == 0) && teams[1 - i].contains(id)
+                              ? null
+                              : (v) => setState(
+                                  () => v
+                                      ? teams[i].add(id)
+                                      : teams[i].remove(id),
+                                ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        heading('Batting first'),
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<int>(
+            showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(
+              backgroundColor: surface,
+              selectedBackgroundColor: brandTint,
+              selectedForegroundColor: brand,
+              side: const BorderSide(color: line),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            segments: [
+              for (final i in [0, 1])
+                ButtonSegment(
+                  value: i,
+                  label: Text(
+                    names[i].trim().isEmpty ? 'Team ${i + 1}' : names[i],
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            selected: {first},
+            onSelectionChanged: (s) => setState(() => first = s.single),
+          ),
+        ),
       ],
-      heading('Batting first'),
-      pick(
-        'Side',
-        first.toString(),
-        ['0', '1'],
-        (s) => setState(() => first = int.parse(s)),
-        display: (s) => names[int.parse(s)],
+      bottom: action(
+        'Create match',
+        Icons.arrow_forward_rounded,
+        () => create(c),
       ),
-      action('Create match', Icons.arrow_forward, () async {
-        final n = int.tryParse(limit);
-        final count = oppositionSize.trim().isEmpty
-            ? teams[0].length
-            : int.tryParse(oppositionSize.trim());
-        if (unnamed && (count == null || count < 2 || count > 99)) {
-          notice('Enter 2–99 opposition players.');
-          return;
-        }
-        if (n == null ||
-            n < 1 ||
-            n > 100 ||
-            teams[0].length < 2 ||
-            !unnamed &&
-                (teams[1].length < 2 ||
-                    teams[0].intersection(teams[1]).isNotEmpty) ||
-            names.any((s) => s.trim().isEmpty) ||
-            names[0].trim().toLowerCase() == names[1].trim().toLowerCase()) {
-          notice(
-            'Use distinct team names, at least two players per side and 1–100 overs.',
-          );
-          return;
-        }
-        final id = uid();
-        final sides = [
-          teams[0].toList(),
-          unnamed ? opponentBatters(id, count!) : teams[1].toList(),
-        ];
-        final ok = await save(
-          (b) => rows(dayIn(b, widget.day)['matches']).add({
-            'id': id,
-            'ourSide': first,
-            'names': [names[first].trim(), names[1 - first].trim()],
-            'unnamedOpposition': unnamed,
-            'sides': [sides[first], sides[1 - first]],
-            'overs': n,
-            'state': 'Live',
-            'innings': <RowData>[],
-            'revisions': <RowData>[],
-          }),
-        );
-        if (c.mounted && ok) {
-          Navigator.pushReplacement(
-            c,
-            MaterialPageRoute(builder: (_) => Scorer(widget.day, id)),
-          );
-        }
-      }),
-    ]),
+    ),
   );
 }

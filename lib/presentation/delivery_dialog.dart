@@ -19,6 +19,7 @@ Future<RowData?> ballDialog(
   String? wicket = existing?['wicket'] ?? (wicketFirst ? 'Bowled' : null),
       fielder = existing?['fielder'];
   String out = existing?['dismissed'] ?? before.facing;
+  var customRuns = int.tryParse(runs) == null || int.parse(runs) > 6;
   return showScoreSheet<RowData>(
     context: c,
     builder: (ctx) => StatefulBuilder(
@@ -35,7 +36,6 @@ Future<RowData?> ballDialog(
                 n == 6 &&
                     (kind == 'Bat' || kind == 'No-ball' && source == 'Bat'));
         return ScoreSheet(
-          icon: Icons.sports_cricket,
           title: Text(
             existing == null ? 'Record delivery' : 'Correct delivery',
           ),
@@ -44,7 +44,7 @@ Future<RowData?> ballDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                pick(
+                choices(
                   'Delivery',
                   kind,
                   kinds,
@@ -55,44 +55,55 @@ Future<RowData?> ballDialog(
                     }
                     boundary = false;
                   }),
+                  display: (s) => s == 'Bat' ? 'Off the bat' : s,
                 ),
                 if (kind == 'No-ball')
-                  pick('Additional runs from', source, [
+                  choices('Additional runs from', source, [
                     'Bat',
                     'Bye',
                     'Leg-bye',
                   ], (s) => set(() => source = s)),
-                TextFormField(
-                  initialValue: runs,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: penalty == 1
-                        ? 'Additional runs (penalty +1)'
-                        : 'Runs completed or awarded',
-                  ),
-                  onChanged: (s) => set(() {
-                    runs = s;
-                    if (s != "4" && s != "6") {
+                choices(
+                  penalty == 1
+                      ? 'Additional runs (penalty +1)'
+                      : 'Runs completed or awarded',
+                  customRuns ? 'More' : runs,
+                  [for (var r = 0; r <= 6; r++) '$r', 'More'],
+                  (s) => set(() {
+                    customRuns = s == 'More';
+                    runs = customRuns ? '7' : s;
+                    if (runs != '4' && runs != '6') {
                       boundary = false;
                     }
                   }),
+                  display: (s) => s == 'More' ? '7+' : s,
                 ),
+                if (customRuns)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      initialValue: runs,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Runs'),
+                      onChanged: (s) => set(() => runs = s),
+                    ),
+                  ),
                 if ((n == 4 || n == 6) && wicket == null)
-                  CheckboxListTile(
+                  SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Boundary'),
+                    subtitle: const Text('Reached the rope'),
                     value: boundary,
-                    onChanged: (v) => set(() => boundary = v!),
+                    onChanged: (v) => set(() => boundary = v),
                   ),
                 if (kind == 'No-ball' && n == 0)
-                  CheckboxListTile(
+                  SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Striker hit the ball'),
                     value: contact,
-                    onChanged: (v) => set(() => contact = v!),
+                    onChanged: (v) => set(() => contact = v),
                   ),
-                const SizedBox(height: 12),
-                pick(
+                choices(
                   'Dismissal',
                   wicket ?? 'None',
                   ['None', ...allowed],
@@ -104,14 +115,14 @@ Future<RowData?> ballDialog(
                   }),
                 ),
                 if (wicket == 'Run out') ...[
-                  pick(
+                  choices(
                     'Dismissed batter',
                     out,
                     [before.facing, before.other],
                     (s) => set(() => out = s),
                     display: book.name,
                   ),
-                  pick(
+                  choices(
                     'Survivor’s end before over change',
                     survivor ? 'Facing' : 'Other end',
                     ['Facing', 'Other end'],
@@ -171,17 +182,22 @@ Future<RowData?> ballDialog(
                               (id) => !before.batting[id]!.entered,
                             )
                           : next;
-                      return Text(
-                        '$total/$w · ${overs(newBalls)} overs\n${end ? 'Innings complete' : 'Next facing: ${book.name(nextBatter)}'}',
-                        style: const TextStyle(
-                          color: green,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      return _Preview(
+                        '$total/$w · ${overs(newBalls)} overs',
+                        end
+                            ? 'Innings complete'
+                            : nextBatter.isEmpty
+                            ? 'New batter comes in on strike'
+                            : 'Next facing: ${book.name(nextBatter)}',
                       );
                     },
                   )
                 else
-                  const Text('Check the runs and dismissal combination.'),
+                  const _Preview(
+                    'Check this delivery',
+                    'Runs and dismissal do not go together.',
+                    warning: true,
+                  ),
               ],
             ),
           ),
@@ -243,7 +259,6 @@ Future<RowData?> rulingDialog(
             numbers.values.every((v) => v >= 0) &&
             numbers['charged']! <= numbers['batRuns']! + numbers['extra']!;
         return ScoreSheet(
-          icon: Icons.gavel_outlined,
           title: const Text('Umpire ruling'),
           content: SingleChildScrollView(
             child: Column(
@@ -271,16 +286,19 @@ Future<RowData?> rulingDialog(
                     ),
                   ),
                 CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Count legal ball'),
                   value: legal,
                   onChanged: (v) => set(() => legal = v!),
                 ),
                 CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Count ball faced'),
                   value: faced,
                   onChanged: (v) => set(() => faced = v!),
                 ),
-                pick(
+                const SizedBox(height: 8),
+                choices(
                   'Dismissed player',
                   out,
                   ['None', before.facing, before.other],
@@ -289,18 +307,21 @@ Future<RowData?> rulingDialog(
                 ),
                 if (out != 'None')
                   CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: const Text('Credit bowler with wicket'),
                     value: credit,
                     onChanged: (v) => set(() => credit = v!),
                   ),
                 CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Swap batting ends before over change'),
                   value: cross,
                   onChanged: (v) => set(() => cross = v!),
                 ),
                 if (valid)
-                  Text(
-                    'Resulting score ${before.total + numbers['batRuns']! + numbers['extra']!}/${before.wickets + (out == 'None' ? 0 : 1)} · ${overs(before.balls + (legal ? 1 : 0))} overs',
+                  _Preview(
+                    'Resulting score ${before.total + numbers['batRuns']! + numbers['extra']!}/${before.wickets + (out == 'None' ? 0 : 1)}',
+                    '${overs(before.balls + (legal ? 1 : 0))} overs',
                   ),
               ],
             ),
@@ -329,6 +350,41 @@ Future<RowData?> rulingDialog(
           ],
         );
       },
+    ),
+  );
+}
+
+class _Preview extends StatelessWidget {
+  const _Preview(this.title, this.detail, {this.warning = false});
+  final String title, detail;
+  final bool warning;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: 6),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: warning ? outTint : brandTint,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      children: [
+        Icon(
+          warning ? Icons.error_outline_rounded : Icons.scoreboard_outlined,
+          color: warning ? out : brand,
+          size: 22,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: numStyle(15, color: warning ? out : ink)),
+              const SizedBox(height: 2),
+              Text(detail, style: const TextStyle(fontSize: 13, color: ink2)),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

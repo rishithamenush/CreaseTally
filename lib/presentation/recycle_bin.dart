@@ -17,7 +17,18 @@ class RecycleBin extends StatelessWidget {
           ).compareTo(DateTime.parse(a['deletedAt'])),
         );
     return page('Recently deleted', [
-      if (items.isEmpty) panel(const Text('The recycle bin is empty.')),
+      const SizedBox(height: 8),
+      const Text(
+        'Deleted matches, matchdays and players can be restored for 30 days.',
+        style: TextStyle(color: muted, fontSize: 13.5),
+      ),
+      const SizedBox(height: 12),
+      if (items.isEmpty)
+        emptyState(
+          Icons.delete_outline_rounded,
+          'Nothing deleted',
+          'The recycle bin is empty.',
+        ),
       for (final item in items)
         Builder(
           builder: (c) {
@@ -38,18 +49,38 @@ class RecycleBin extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  kicker(kind == 'Match' ? 'Match · ${item['dayName']}' : kind),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Row(
+                    children: [
+                      StatusPill(kind, Tone.neutral),
+                      if (kind == 'Match') ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${item['dayName']}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: labelStyle,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
+                  const SizedBox(height: 8),
+                  Text(title, style: titleStyle(16)),
+                  const SizedBox(height: 2),
                   Text(
                     'Restore until ${dateLabel(deadline.toIso8601String())} at $time',
+                    style: const TextStyle(color: muted, fontSize: 13),
                   ),
-                  if (parentDeleted) const Text('Restore the matchday first.'),
+                  if (parentDeleted)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Restore the matchday first.',
+                        style: TextStyle(color: amber, fontSize: 13),
+                      ),
+                    ),
+                  const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -65,6 +96,7 @@ class RecycleBin extends StatelessWidget {
                         label: const Text('Restore'),
                       ),
                       TextButton(
+                        style: TextButton.styleFrom(foregroundColor: out),
                         onPressed: () async {
                           final detail = kind == 'Matchday'
                               ? 'This permanently removes this matchday, its scorecards and any separately deleted matches from this day.'

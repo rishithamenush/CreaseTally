@@ -1,3 +1,2 @@
-Roboto Regular and Medium: Copyright 2011 Google Inc.
-Roboto Slab: Copyright 2018 The Roboto Slab Project Authors.
+Roboto Regular, Medium and Bold: Copyright 2011 Google Inc.
 Distributed under the Apache License, Version 2.0.

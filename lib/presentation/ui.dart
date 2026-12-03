@@ -30,9 +30,6 @@ Future<bool> confirm(
     await showScoreSheet<bool>(
       context: context,
       builder: (c) => ScoreSheet(
-        icon: action.toLowerCase().contains('delete')
-            ? Icons.delete_outline_rounded
-            : Icons.fact_check_outlined,
         title: Text(title),
         content: SingleChildScrollView(child: Text(body)),
         actions: [
@@ -41,6 +38,11 @@ Future<bool> confirm(
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style:
+                action.toLowerCase().contains('delete') ||
+                    action.toLowerCase().contains('no result')
+                ? FilledButton.styleFrom(backgroundColor: out)
+                : null,
             onPressed: () => Navigator.pop(c, true),
             child: Text(action),
           ),
@@ -50,36 +52,97 @@ Future<bool> confirm(
     false;
 void go(BuildContext c, Widget page) =>
     Navigator.push(c, MaterialPageRoute<void>(builder: (_) => page));
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 String dateLabel(String iso) {
   final d = DateTime.parse(iso);
-  return '${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.day}, ${d.year}';
+  return '${_months[d.month - 1]} ${d.day}, ${d.year}';
 }
 
-Widget heading(String text) => Padding(
-  padding: const EdgeInsets.only(top: 22, bottom: 10),
-  child: Text(text, style: displayStyle(22)),
-);
-Widget kicker(String s, {Color color = muted}) => Text(
-  s.toUpperCase(),
-  style: TextStyle(
-    color: color,
-    fontSize: 11,
-    letterSpacing: 1.6,
-    fontWeight: FontWeight.w800,
+String plural(int n, String one, [String? many]) =>
+    '$n ${n == 1 ? one : many ?? '${one}s'}';
+
+/// Section title with an optional action on the right.
+Widget heading(String text, {Widget? trailing}) => Padding(
+  padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+  child: Row(
+    children: [
+      Expanded(child: Text(text, style: titleStyle(17))),
+      ?trailing,
+    ],
   ),
 );
-Widget panel(Widget child) => Container(
-  margin: const EdgeInsets.only(bottom: 8),
-  padding: const EdgeInsets.all(16),
-  decoration: BoxDecoration(
-    color: warmWhite,
-    borderRadius: BorderRadius.circular(18),
-    border: Border.all(color: line),
+
+/// Small grey caption above a block of content.
+Widget kicker(String s, {Color color = muted}) => Padding(
+  padding: const EdgeInsets.only(bottom: 6),
+  child: Text(
+    s,
+    style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w600),
   ),
-  child: child,
 );
-Widget action(String s, IconData i, VoidCallback? f) =>
-    FilledButton.icon(onPressed: f, icon: Icon(i, size: 19), label: Text(s));
+
+Widget panel(Widget child) => Surface(child: child);
+
+/// Full-width primary button.
+Widget action(String s, IconData i, VoidCallback? f) => SizedBox(
+  width: double.infinity,
+  child: FilledButton.icon(
+    onPressed: f,
+    icon: Icon(i, size: 20),
+    label: Text(s),
+  ),
+);
+
+/// Icon in a soft rounded square, used to lead list rows.
+Widget iconBadge(IconData icon, {Color color = brand, Color bg = brandTint}) =>
+    Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, size: 21, color: color),
+    );
+
+/// A single tappable list row. Use inside [Group] or on its own.
+Widget row(
+  String title,
+  String sub,
+  IconData icon,
+  VoidCallback tap, {
+  Widget? trailing,
+  Widget? leading,
+}) => ListTile(
+  onTap: tap,
+  minVerticalPadding: 12,
+  contentPadding: const EdgeInsets.only(left: 16, right: 8),
+  leading: leading ?? iconBadge(icon),
+  title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+  subtitle: sub.isEmpty ? null : Text(sub),
+  trailing:
+      trailing ??
+      const Padding(
+        padding: EdgeInsets.only(right: 4),
+        child: Icon(Icons.chevron_right_rounded, color: faint),
+      ),
+);
+
+/// A row presented as its own card.
 Widget tile(
   String title,
   String sub,
@@ -87,40 +150,45 @@ Widget tile(
   VoidCallback tap, {
   Widget? trailing,
   Widget? leading,
-}) => Padding(
-  padding: const EdgeInsets.only(bottom: 8),
-  child: Material(
-    color: warmWhite,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: line),
-    ),
-    child: ListTile(
-      onTap: tap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-      leading:
-          leading ??
-          CircleAvatar(
-            backgroundColor: const Color(0xffdff3eb),
-            foregroundColor: green,
-            child: Icon(icon, size: 20),
-          ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text(sub),
-      trailing: trailing ?? const Icon(Icons.chevron_right, size: 19),
-    ),
-  ),
+}) => Surface(
+  padding: EdgeInsets.zero,
+  child: row(title, sub, icon, tap, trailing: trailing, leading: leading),
 );
+
 Widget page(
   String title,
   List<Widget> children, {
   List<Widget>? actions,
   Key? scrollKey,
   Widget? barTitle,
+  Widget? bottom,
 }) => Scaffold(
   appBar: AppBar(title: barTitle ?? Text(title), actions: actions),
   body: body(children, key: scrollKey),
+  bottomNavigationBar: bottom == null ? null : bottomBar(bottom),
 );
+
+/// Pinned action area above the system navigation.
+Widget bottomBar(Widget child) => Container(
+  decoration: const BoxDecoration(
+    color: surface,
+    border: Border(top: BorderSide(color: line)),
+  ),
+  child: SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 728),
+          child: child,
+        ),
+      ),
+    ),
+  ),
+);
+
 Widget body(List<Widget> children, {Key? key}) => SafeArea(
   child: Align(
     alignment: Alignment.topCenter,
@@ -128,7 +196,7 @@ Widget body(List<Widget> children, {Key? key}) => SafeArea(
       constraints: const BoxConstraints(maxWidth: 760),
       child: ListView(
         key: key,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 48),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: children,
       ),
     ),
@@ -138,6 +206,7 @@ Widget watch(Widget Function() build) => ListenableBuilder(
   listenable: book,
   builder: (_, _) => AbsorbPointer(absorbing: book.busy, child: build()),
 );
+
 Widget pick(
   String label,
   String value,
@@ -150,6 +219,8 @@ Widget pick(
     key: ValueKey('$label:$value'),
     initialValue: value,
     isExpanded: true,
+    borderRadius: BorderRadius.circular(10),
+    dropdownColor: surface,
     decoration: InputDecoration(labelText: label),
     items: [
       for (final id in options)
@@ -166,6 +237,42 @@ Widget pick(
   ),
 );
 
+/// Labelled set of choice chips for short option lists.
+Widget choices(
+  String label,
+  String value,
+  List<String> options,
+  ValueChanged<String> changed, {
+  String Function(String)? display,
+}) => Padding(
+  padding: const EdgeInsets.only(bottom: 14),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: labelStyle.copyWith(fontSize: 13)),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final o in options)
+            ChoiceChip(
+              label: Text(display?.call(o) ?? o),
+              selected: o == value,
+              showCheckmark: false,
+              labelStyle: TextStyle(
+                fontWeight: o == value ? FontWeight.w700 : FontWeight.w500,
+                color: o == value ? brand : ink,
+              ),
+              side: BorderSide(color: o == value ? brand : line),
+              onSelected: (_) => changed(o),
+            ),
+        ],
+      ),
+    ],
+  ),
+);
+
 Widget deleteButton(
   BuildContext c,
   String kind,
@@ -173,7 +280,8 @@ Widget deleteButton(
   void Function(Map<String, dynamic>) remove,
 ) => IconButton(
   tooltip: 'Delete $kind',
-  icon: const Icon(Icons.delete_outline),
+  visualDensity: VisualDensity.compact,
+  icon: const Icon(Icons.delete_outline_rounded, size: 21, color: muted),
   onPressed: () async {
     if (await confirm(
       c,
@@ -187,3 +295,23 @@ Widget deleteButton(
     }
   },
 );
+
+/// Empty-state message with an optional call to action.
+Widget emptyState(IconData icon, String title, String text, {Widget? cta}) =>
+    Surface(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+      child: Column(
+        children: [
+          Icon(icon, size: 30, color: faint),
+          const SizedBox(height: 10),
+          Text(title, style: titleStyle(16), textAlign: TextAlign.center),
+          const SizedBox(height: 4),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: muted, height: 1.4),
+          ),
+          if (cta != null) ...[const SizedBox(height: 16), cta],
+        ],
+      ),
+    );

@@ -17,7 +17,7 @@ To create an installable development APK, run `flutter build apk --debug`. Flutt
 
 1. Choose **Create matchday**. Name the day and select attending players. **Add player** saves a name for future days.
 2. Choose **New match this day**, select your playing team, set the overs and choose who bats first. With **Opposition names unknown** enabled, enter their player count if it differs from yours. The scorer numbers their batters and shows their bowling figures separately for each over. Switch this option off to select a named opposition lineup.
-3. Choose the opening players for each named side. On the matchday, choose **Start scoring** for a new game or **Add score** for a live game. Inside the match, the **Add score** keypad sits immediately below both team totals. Tap a run value for each ordinary delivery. Use **Wide**, **No-ball**, **Extras**, **Wicket** or **More** for other outcomes. The score and facing batter stay in the live header.
+3. Choose the opening players for each named side. On the matchday, choose **Start scoring** for a new game or **Add score** for a live game. Inside the match, the scoring keypad is pinned to the bottom of the screen, under the live scoreboard, batters, bowler and this over. Tap a run value for each ordinary delivery. Use **Wide**, **No-ball**, **Extras**, **Wicket** or **More** for other outcomes, and **Undo** to take back the last ball. **Umpire ruling** is in **Match options (⋮)**.
 4. Select your next bowler after six legal balls. Unnamed opposition bowling continues automatically. At the innings break, start the chase. **Confirm result** includes the match in player and day totals. Choose **View result** on the matchday to reopen both teams’ final scores, overs and winning margin.
 5. Open **Day totals & leaders** or start another game using the previous lineups. Closing the matchday keeps its results in **History**.
 
@@ -35,6 +35,10 @@ flutter test
 ```
 
 The tests cover batting and bowling examples, over boundaries, legal and illegal deliveries, wickets, corrections, aggregate records, SQLite reopening and the two-innings scorer on a phone-sized layout.
+
+## Screen previews
+
+`flutter test tool/screens/screens_test.dart --update-goldens` renders the main screens with real fonts and a sample scorebook into `tool/screens/out/` for visual review.
 
 ## Project structure
 
