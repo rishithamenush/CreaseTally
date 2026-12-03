@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import '../domain/cricket.dart';
 import '../domain/deletion.dart';
 import 'match_centre.dart';
@@ -56,11 +56,10 @@ class _RosterPageState extends State<RosterPage> {
     }
   }
 
-  // Listens to the scorebook itself: Home builds this page as a const
-  // widget, so edits elsewhere would not otherwise rebuild it.
+  // Listens to the scorebook and the language itself: Home builds this page
+  // as a const widget, so changes elsewhere would not otherwise rebuild it.
   @override
-  Widget build(BuildContext context) =>
-      ListenableBuilder(listenable: book, builder: (c, _) => _build(c));
+  Widget build(BuildContext context) => watch(() => _build(context));
 
   Widget _build(BuildContext context) {
     final all = book.roster.toList();
@@ -149,7 +148,9 @@ class _RosterPageState extends State<RosterPage> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Club roster',
+                        book.data['club'] as String,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: titleStyle(22, color: Colors.white),
                       ),
                     ],
@@ -157,7 +158,7 @@ class _RosterPageState extends State<RosterPage> {
                 ),
                 const SizedBox(width: 10),
                 IconButton.filled(
-                  tooltip: 'Add player',
+                  tooltip: tr('Add player'),
                   onPressed: () => editPlayer(context),
                   style: IconButton.styleFrom(
                     backgroundColor: lime,
@@ -204,12 +205,12 @@ class _RosterPageState extends State<RosterPage> {
             onChanged: (_) => setState(() {}),
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Search players',
+              hintText: tr('Search players'),
               prefixIcon: const Icon(Icons.search_rounded, color: muted),
               suffixIcon: q.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: 'Clear search',
+                      tooltip: tr('Clear search'),
                       icon: const Icon(Icons.close_rounded, size: 20),
                       onPressed: () => setState(search.clear),
                     ),
@@ -430,7 +431,7 @@ class _PlayerRow extends StatelessWidget {
               ],
             ),
             PopupMenuButton<String>(
-              tooltip: 'Player options',
+              tooltip: tr('Player options'),
               icon: const Icon(Icons.more_vert_rounded, color: faint),
               onSelected: (v) => switch (v) {
                 'profile' => go(context, Profile(id)),

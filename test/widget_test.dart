@@ -89,7 +89,9 @@ void main() {
       of: find.byType(PlayerAvatar),
       matching: find.byType(Image),
     );
-    ImageProvider displayedPhoto() => t.widget<Image>(avatarPhoto()).image;
+    // Photos are shown through a ResizeImage so they decode at display size.
+    ImageProvider displayedPhoto() =>
+        (t.widget<Image>(avatarPhoto()).image as ResizeImage).imageProvider;
     void expectDefaultPortrait() {
       final portrait = t.widget<SvgPicture>(
         find.descendant(
@@ -472,7 +474,9 @@ void main() {
     await press(find.text('Delete'));
     expect(book.days, isEmpty);
     expect(book.roster.length, 3);
-    await press(find.byTooltip('Scorebook settings'));
+    await press(find.text('Settings'));
+    await t.ensureVisible(find.text('Recently deleted'));
+    await t.pumpAndSettle();
     await press(find.text('Recently deleted'));
     await press(find.widgetWithText(TextButton, 'Restore').first);
     expect(book.days.length, 1);

@@ -1,6 +1,6 @@
 import '../domain/deletion.dart';
 import '../domain/unnamed_opposition.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import '../domain/scorebook.dart';
 import '../domain/cricket.dart';
 import 'ui.dart';
@@ -84,7 +84,7 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
                         ),
                         if (photo != null)
                           IconButton(
-                            tooltip: 'Remove photo',
+                            tooltip: tr('Remove photo'),
                             icon: const Icon(Icons.no_photography_outlined),
                             onPressed: loadingPhoto
                                 ? null
@@ -108,14 +108,14 @@ Future<String?> editPlayer(BuildContext context, {RowData? existing}) async {
                 initialValue: name,
                 autofocus: existing == null,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Player name'),
+                decoration: InputDecoration(labelText: tr('Player name')),
                 onChanged: (s) => name = s,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 initialValue: nick,
-                decoration: const InputDecoration(
-                  labelText: 'Nickname (optional)',
+                decoration: InputDecoration(
+                  labelText: tr('Nickname (optional)'),
                 ),
                 onChanged: (s) => nick = s,
               ),
@@ -270,7 +270,7 @@ class _DaySetupState extends State<DaySetup> {
               TextFormField(
                 initialValue: title,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Matchday name'),
+                decoration: InputDecoration(labelText: tr('Matchday name')),
                 onChanged: (s) => title = s,
               ),
               const SizedBox(height: 10),
@@ -618,9 +618,7 @@ class _MatchSetupState extends State<MatchSetup> {
               TextFormField(
                 controller: limit,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Overs per innings',
-                ),
+                decoration: InputDecoration(labelText: tr('Overs per innings')),
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 10),
@@ -651,7 +649,7 @@ class _MatchSetupState extends State<MatchSetup> {
               children: [
                 TextFormField(
                   initialValue: names[i],
-                  decoration: const InputDecoration(labelText: 'Team name'),
+                  decoration: InputDecoration(labelText: tr('Team name')),
                   onChanged: (s) => setState(() => names[i] = s),
                 ),
                 const SizedBox(height: 6),
@@ -675,9 +673,11 @@ class _MatchSetupState extends State<MatchSetup> {
                     initialValue: oppositionSize,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'Opposition player count',
-                      hintText: 'Same as our team (${teams[0].length})',
-                      helperText: 'Used for all-out and the winning margin.',
+                      labelText: tr('Opposition player count'),
+                      hintText: tr('Same as our team (${teams[0].length})'),
+                      helperText: tr(
+                        'Used for all-out and the winning margin.',
+                      ),
                     ),
                     onChanged: (s) => oppositionSize = s,
                   )

@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 import '../domain/cricket.dart';
@@ -76,7 +76,7 @@ class _ShareMatchState extends State<ShareMatch> {
 
   Future<void> saveImage(Uint8List png) async {
     final path = await FilePicker.platform.saveFile(
-      dialogTitle: 'Save match image',
+      dialogTitle: tr('Save match image'),
       fileName: posterFileName(match),
       type: FileType.custom,
       allowedExtensions: ['png'],
@@ -109,7 +109,7 @@ class _ShareMatchState extends State<ShareMatch> {
         title: const Text('Share match'),
         actions: [
           IconButton(
-            tooltip: 'Share scorecard as text',
+            tooltip: tr('Share scorecard as text'),
             icon: const Icon(Icons.notes_rounded),
             onPressed: () => Share.share(scoreText(m, cards(m))),
           ),
@@ -241,10 +241,10 @@ String shareCaption(RowData m) {
     for (final i in [0, 1]) posterTeamName(s, i),
   ];
   return [
-    '${names.join(' v ')} · ${m['overs']}-over match',
+    '${names.join(' v ')} · ${tr('${m['overs']}-over match')}',
     for (final (i, c) in cs.indexed)
-      '${names[i]} ${c.score} (${overs(c.balls)} ov)',
-    s.decided || m['state'] != 'Live' ? posterStatus(s) : resultText(m, cs),
+      '${names[i]} ${c.score} (${tr('${overs(c.balls)} ov')})',
+    tr(s.decided || m['state'] != 'Live' ? posterStatus(s) : resultText(m, cs)),
     '#cricket #CreaseTally',
   ].join('\n');
 }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch logo: the cream-framed monogram the Flutter splash shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="104dp" android:height="104dp" android:viewportWidth="104" android:viewportHeight="104">
+    <group>
+        <path android:fillColor="#F5F2DF" android:pathData="M28 0H76A28 28 0 0 1 104 28V76A28 28 0 0 1 76 104H28A28 28 0 0 1 0 76V28A28 28 0 0 1 28 0Z"/>
+        <path android:fillColor="#102C31" android:pathData="M28 5H76A23 23 0 0 1 99 28V76A23 23 0 0 1 76 99H28A23 23 0 0 1 5 76V28A23 23 0 0 1 28 5Z"/>
+        <group android:translateX="5" android:translateY="5" android:scaleX="0.94" android:scaleY="0.94">
+            <group android:translateX="5" android:translateY="5" android:scaleX="0.9" android:scaleY="0.9">
+                <path android:fillColor="#F5F2DF" android:pathData="M75 21L68 31H48C38 31 32 36 28 46L25 54C22 63 26 68 35 68H43L36 79H32C14 79 8 67 14 50L16 44C21 29 32 21 49 21Z"/>
+                <path android:fillColor="#CAEE83" android:pathData="M42 37H60L57 44H38Z"/>
+                <path android:fillColor="#CAEE83" android:pathData="M63 37H85L80 44H60Z"/>
+                <path android:fillColor="#CAEE83" android:pathData="M52.5 46H58L46 79H40.5Z"/>
+                <path android:fillColor="#CAEE83" android:pathData="M61.5 46H67L55 79H49.5Z"/>
+                <path android:fillColor="#CAEE83" android:pathData="M70.5 46H76L64 79H58.5Z"/>
+                <path android:fillColor="#FF805E" android:pathData="M77.3 32.2A6.25 6.25 0 0 1 84.9 22.8C84.4 27.1 81.4 30.9 77.3 32.2Z"/>
+                <path android:fillColor="#FF805E" android:pathData="M78.6 33.5C82.8 31.9 85.6 28.4 86.5 24.1A6.25 6.25 0 0 1 78.6 33.5Z"/>
+            </group>
+        </group>
+    </group>
+</vector>

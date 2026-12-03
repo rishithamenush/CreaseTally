@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import 'package:flutter_svg/flutter_svg.dart';
 import '../domain/cricket.dart';
 import '../domain/match_summary.dart';
@@ -11,16 +11,6 @@ import 'scorer.dart';
 import 'setup.dart';
 import 'share_match.dart';
 import 'ui.dart';
-
-const _weekdays = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
 
 /// Dark club panel with mown stripes and the faint logo mark, shared by the
 /// Match centre and Roster headers so both open on the same identity.
@@ -39,7 +29,7 @@ class PitchPanel extends StatelessWidget {
     child: ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: CustomPaint(
-        painter: const _Stripes(),
+        painter: const PitchPainter(),
         child: Stack(
           children: [
             Positioned(
@@ -67,8 +57,8 @@ class PitchPanel extends StatelessWidget {
   );
 }
 
-class _Stripes extends CustomPainter {
-  const _Stripes();
+class PitchPainter extends CustomPainter {
+  const PitchPainter();
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
@@ -100,7 +90,7 @@ class _Stripes extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Stripes old) => false;
+  bool shouldRepaint(PitchPainter old) => false;
 }
 
 /// Lime call to action for the dark panels.
@@ -216,7 +206,7 @@ class MatchCentre extends StatelessWidget {
             caption: '${d['name']} · Game ${i + 1}',
             onTap: () => go(context, Scorer(d['id'], m['id'])),
             trailing: IconButton(
-              tooltip: 'Share result',
+              tooltip: tr('Share result'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.ios_share_rounded, size: 20, color: brand),
               onPressed: () => go(context, ShareMatch(d['id'], m['id'])),
@@ -371,7 +361,7 @@ class _Hero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${_weekdays[now.weekday - 1]}, ${dateLabel(now.toIso8601String())}'
+                      '${weekdayName(now.weekday)}, ${dateLabel(now.toIso8601String())}'
                           .toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1235,9 +1225,14 @@ class _Bars extends CustomPainter {
       );
       final d = DateTime.parse(date);
       text(
-        '${d.day} ${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]}',
+        '${d.day} ${monthShort(d.month)}',
         Offset(x, valueH + chartH + 4),
-        const TextStyle(fontSize: 11, color: muted, fontFamily: 'Score Sans'),
+        const TextStyle(
+          fontSize: 11,
+          color: muted,
+          fontFamily: 'Score Sans',
+          fontFamilyFallback: scriptFallback,
+        ),
       );
     }
   }

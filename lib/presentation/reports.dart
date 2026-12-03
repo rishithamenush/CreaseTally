@@ -1,5 +1,5 @@
 import '../domain/unnamed_opposition.dart';
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import 'package:share_plus/share_plus.dart';
 import '../domain/cricket.dart';
 import 'ui.dart';
@@ -345,20 +345,20 @@ String overBowlerName(BowlingOver over) => isUnnamedOpponent(over.bowler)
 String scoreText(RowData m, List<Card> cs) => [
   'CreaseTally · ${ids(m['names']).join(' vs ')}',
   if (m['state'] == 'Paused' || m['state'] == 'Abandoned')
-    resultText(m, cs)
+    tr(resultText(m, cs))
   else
-    '${m['state']} · ${resultText(m, cs)}',
+    '${tr(m['state'] as String)} · ${tr(resultText(m, cs))}',
   for (final (i, c) in cs.indexed) ...[
-    '\n${m['names'][i]}  ${c.score} (${overs(c.balls)} overs)',
+    '\n${m['names'][i]}  ${c.score} (${tr('${overs(c.balls)} overs')})',
     for (final b in c.batting.entries)
-      '${book.name(b.key)}  ${b.value.runs} (${b.value.balls}) · ${status(b.value, c.finished || m['state'] == 'Abandoned')}',
+      '${book.name(b.key)}  ${b.value.runs} (${b.value.balls}) · ${tr(status(b.value, c.finished || m['state'] == 'Abandoned'))}',
     c.extras.entries.map((x) => '${x.key} ${x.value}').join(', '),
     if (ourTeamIndex(m) == i || isUnnamedOpponent(c.bowling.keys.first)) ...[
-      'Bowling by over',
+      tr('Bowling by over'),
       for (final over in c.bowlingOvers)
-        'Over ${over.number} · ${overBowlerName(over)}  ${over.wickets}/${over.runs} (${overs(over.balls)})',
+        '${tr('Over ${over.number}')} · ${tr(overBowlerName(over))}  ${over.wickets}/${over.runs} (${overs(over.balls)})',
     ] else ...[
-      'Bowling',
+      tr('Bowling'),
       for (final b in c.bowling.entries.where((e) => e.value.deliveries > 0))
         '${book.name(b.key)}  ${b.value.wickets}/${b.value.runs} (${overs(b.value.balls)})',
     ],
@@ -662,19 +662,19 @@ class Report extends StatelessWidget {
       ],
       actions: [
         IconButton(
-          tooltip: 'Share day totals',
+          tooltip: tr('Share day totals'),
           icon: const Icon(Icons.ios_share_rounded, size: 21),
           onPressed: () => Share.share(
             [
               d['name'],
-              'Day totals include all recorded play.',
+              tr('Day totals include all recorded play.'),
               ...awards.entries.map(
-                (a) => '${a.key}: ${a.value.$1} · ${a.value.$2}',
+                (a) => '${tr(a.key)}: ${a.value.$1} · ${tr(a.value.$2)}',
               ),
-              '\nBatting · ${batHeaders.join(' / ')}',
+              '\n${tr('Batting')} · ${batHeaders.map(tr).join(' / ')}',
               for (final id in ordered)
                 '${book.name(id)} · ${batRow(stats[id]!).join(' / ')}',
-              '\nBowling · ${bowlHeaders.join(' / ')}',
+              '\n${tr('Bowling')} · ${bowlHeaders.map(tr).join(' / ')}',
               for (final id in bowling)
                 '${book.name(id)} · ${bowlRow(stats[id]!).join(' / ')}',
             ].join('\n'),

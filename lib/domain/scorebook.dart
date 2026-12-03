@@ -1,8 +1,18 @@
 import 'unnamed_opposition.dart';
-import 'dart:convert';
 import 'cricket.dart';
 
-RowData clone(RowData data) => jsonDecode(jsonEncode(data)) as RowData;
+/// Deep copy of JSON-shaped data. Copies the maps and lists directly, which
+/// is several times faster than a JSON round trip on a long season.
+RowData clone(RowData data) => _copy(data) as RowData;
+
+Object? _copy(Object? v) => switch (v) {
+  Map() => <String, dynamic>{
+    for (final e in v.entries) e.key as String: _copy(e.value),
+  },
+  List() => <dynamic>[for (final e in v) _copy(e)],
+  String() || num() || bool() || null => v,
+  _ => throw FormatException('Unsupported value ${v.runtimeType}'),
+};
 
 const maxPlayerPhotoLength = 96 * 1024;
 

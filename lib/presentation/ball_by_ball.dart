@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import '../domain/cricket.dart';
 import '../domain/unnamed_opposition.dart';
 import 'ui.dart';
@@ -273,7 +273,7 @@ class _Delivery extends StatelessWidget {
           ),
           if (onEdit != null)
             IconButton(
-              tooltip: 'Correct delivery',
+              tooltip: tr('Correct delivery'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.edit_outlined, size: 18, color: muted),
               onPressed: () => onEdit!(e),

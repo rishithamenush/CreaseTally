@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'club_portrait.dart';
+import '../l10n/text.dart';
+
+export '../l10n/language.dart';
+export '../l10n/text.dart';
 
 // ── Colour ──────────────────────────────────────────────────────────────────
 // Neutral canvas, white surfaces and one brand green, like the scoring apps
@@ -36,10 +39,15 @@ const ink = Color(0xff101828),
 
 // ── Type ────────────────────────────────────────────────────────────────────
 const _family = 'Score Sans';
+
+/// Sinhala and Tamil come from the phone's own fonts. Naming the usual Noto
+/// families first keeps the choice predictable where they are installed.
+const scriptFallback = ['Noto Sans Sinhala', 'Noto Sans Tamil'];
 const _tabular = [FontFeature.tabularFigures()];
 
 TextStyle titleStyle(double size, {Color color = ink}) => TextStyle(
   fontFamily: _family,
+  fontFamilyFallback: scriptFallback,
   fontSize: size,
   height: 1.2,
   letterSpacing: size >= 24 ? -.4 : -.1,
@@ -54,6 +62,7 @@ TextStyle numStyle(
   FontWeight weight = FontWeight.w700,
 }) => TextStyle(
   fontFamily: _family,
+  fontFamilyFallback: scriptFallback,
   fontSize: size,
   height: 1.1,
   color: color,
@@ -63,6 +72,7 @@ TextStyle numStyle(
 
 const labelStyle = TextStyle(
   fontFamily: _family,
+  fontFamilyFallback: scriptFallback,
   fontSize: 12,
   fontWeight: FontWeight.w500,
   color: muted,
@@ -89,6 +99,7 @@ ThemeData appTheme() {
   return ThemeData(
     useMaterial3: true,
     fontFamily: _family,
+    fontFamilyFallback: scriptFallback,
     colorScheme: scheme,
     scaffoldBackgroundColor: canvas,
     dividerColor: line,
@@ -116,6 +127,7 @@ ThemeData appTheme() {
       titleSpacing: 4,
       titleTextStyle: TextStyle(
         fontFamily: _family,
+        fontFamilyFallback: scriptFallback,
         fontSize: 18,
         fontWeight: FontWeight.w700,
         color: ink,
@@ -130,6 +142,7 @@ ThemeData appTheme() {
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
           fontFamily: _family,
+          fontFamilyFallback: scriptFallback,
           fontSize: 12,
           fontWeight: s.contains(WidgetState.selected)
               ? FontWeight.w700
@@ -149,6 +162,7 @@ ThemeData appTheme() {
         minimumSize: const Size(48, 48),
         textStyle: const TextStyle(
           fontFamily: _family,
+          fontFamilyFallback: scriptFallback,
           fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
@@ -162,6 +176,7 @@ ThemeData appTheme() {
         side: const BorderSide(color: line),
         textStyle: const TextStyle(
           fontFamily: _family,
+          fontFamilyFallback: scriptFallback,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -173,6 +188,7 @@ ThemeData appTheme() {
         foregroundColor: brand,
         textStyle: const TextStyle(
           fontFamily: _family,
+          fontFamilyFallback: scriptFallback,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -190,6 +206,7 @@ ThemeData appTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       labelStyle: const TextStyle(
         fontFamily: _family,
+        fontFamilyFallback: scriptFallback,
         fontSize: 14,
         fontWeight: FontWeight.w500,
         color: ink,
@@ -233,12 +250,14 @@ ThemeData appTheme() {
       iconColor: muted,
       titleTextStyle: TextStyle(
         fontFamily: _family,
+        fontFamilyFallback: scriptFallback,
         fontSize: 15,
         fontWeight: FontWeight.w600,
         color: ink,
       ),
       subtitleTextStyle: TextStyle(
         fontFamily: _family,
+        fontFamilyFallback: scriptFallback,
         fontSize: 13,
         color: muted,
       ),
@@ -253,7 +272,12 @@ ThemeData appTheme() {
       surfaceTintColor: Colors.transparent,
       elevation: 6,
       shape: RoundedRectangleBorder(borderRadius: radius),
-      textStyle: const TextStyle(fontFamily: _family, fontSize: 15, color: ink),
+      textStyle: const TextStyle(
+        fontFamily: _family,
+        fontFamilyFallback: scriptFallback,
+        fontSize: 15,
+        color: ink,
+      ),
     ),
     expansionTileTheme: const ExpansionTileThemeData(
       shape: Border(),
@@ -361,6 +385,7 @@ class StatusPill extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: _family,
+          fontFamilyFallback: scriptFallback,
           color: fg,
           fontSize: 11,
           height: 1.2,
@@ -476,7 +501,7 @@ class _Bat extends CustomPainter {
 }
 
 // ── Avatars ─────────────────────────────────────────────────────────────────
-class PlayerAvatar extends StatefulWidget {
+class PlayerAvatar extends StatelessWidget {
   const PlayerAvatar({
     required this.slot,
     this.photo,
@@ -489,53 +514,57 @@ class PlayerAvatar extends StatefulWidget {
   final double size;
 
   @override
-  State<PlayerAvatar> createState() => _PlayerAvatarState();
-}
-
-class _PlayerAvatarState extends State<PlayerAvatar> {
-  Uint8List? _bytes;
-
-  @override
-  void initState() {
-    super.initState();
-    _readPhoto();
-  }
-
-  @override
-  void didUpdateWidget(PlayerAvatar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.photo != widget.photo) {
-      _readPhoto();
-    }
-  }
-
-  void _readPhoto() {
-    final photo = widget.photo;
-    try {
-      _bytes = photo == null ? null : base64Decode(photo);
-    } on FormatException {
-      _bytes = null;
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final placeholder = ClubPortrait(widget.slot);
+    final placeholder = ClubPortrait(slot);
+    final image = photo == null
+        ? null
+        : playerPhoto(
+            photo!,
+            (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
+          );
     return ExcludeSemantics(
       child: SizedBox.square(
-        dimension: widget.size,
+        dimension: size,
         child: ClipOval(
-          child: _bytes == null
+          child: image == null
               ? placeholder
-              : Image.memory(
-                  _bytes!,
+              : Image(
+                  image: image,
                   fit: BoxFit.cover,
+                  gaplessPlayback: true,
                   errorBuilder: (_, _, _) => placeholder,
                 ),
         ),
       ),
     );
   }
+}
+
+// Decoded photo bytes, most recently used last. Reusing one MemoryImage per
+// photo lets Flutter's image cache recognise it, so a photo is decoded once
+// per display size instead of on every rebuild, and only at the size shown.
+final _photoBytes = <String, MemoryImage?>{};
+
+/// [photo] (base64) as an image decoded at [width] pixels, or null when the
+/// data cannot be read.
+ImageProvider? playerPhoto(String photo, int width) {
+  MemoryImage? memory;
+  if (_photoBytes.containsKey(photo)) {
+    memory = _photoBytes.remove(photo);
+  } else {
+    try {
+      memory = MemoryImage(base64Decode(photo));
+    } on FormatException {
+      memory = null;
+    }
+  }
+  _photoBytes[photo] = memory;
+  if (_photoBytes.length > 48) {
+    _photoBytes.remove(_photoBytes.keys.first);
+  }
+  return memory == null
+      ? null
+      : ResizeImage(memory, width: width, allowUpscaling: false);
 }
 
 String initials(String name) {
@@ -572,6 +601,7 @@ class InitialsAvatar extends StatelessWidget {
         textScaler: TextScaler.noScaling,
         style: TextStyle(
           fontFamily: _family,
+          fontFamilyFallback: scriptFallback,
           fontSize: size * .36,
           fontWeight: FontWeight.w700,
           color: ink2,

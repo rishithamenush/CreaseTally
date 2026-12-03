@@ -394,7 +394,30 @@ List<String> bowlingLineup(RowData match, int battingSide) =>
     ? [oppositionAttack(match['id'])]
     : ids(match['sides'][1 - battingSide]);
 
+// Scorecards of saved matches, kept with the match map itself. Saved data is
+// never edited in place (every change works on a copy), so a saved match's
+// cards stay valid for as long as the map lives, and drawing a screen no
+// longer replays every delivery of the season.
+final _sealed = Expando<bool>('sealed');
+final _cards = Expando<List<Card>>('cards');
+
+/// Marks the matches of a saved scorebook so their [cards] are kept.
+void sealMatches(RowData book) {
+  for (final d in rows(book['days'])) {
+    for (final m in rows(d['matches'])) {
+      _sealed[m] = true;
+    }
+  }
+}
+
 List<Card> cards(RowData m) {
+  if (_sealed[m] != true) {
+    return _replay(m);
+  }
+  return _cards[m] ??= _replay(m);
+}
+
+List<Card> _replay(RowData m) {
   final result = <Card>[];
   for (final i in rows(m['innings'])) {
     final side = result.length;

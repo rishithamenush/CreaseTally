@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import '../domain/cricket.dart';
 import '../domain/match_summary.dart';
 import 'ui.dart';

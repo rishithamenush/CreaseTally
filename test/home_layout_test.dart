@@ -69,7 +69,7 @@ void main() {
         expect(t.takeException(), isNull);
         await t.tap(find.text('Roster'));
         await t.pumpAndSettle();
-        expect(find.text('Club roster'), findsOneWidget);
+        expect(find.byTooltip('Add player'), findsOneWidget);
         if (!empty) {
           await t.ensureVisible(find.text('Wickets'));
           await t.pumpAndSettle();

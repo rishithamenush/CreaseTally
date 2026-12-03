@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as image;
 
 import '../domain/scorebook.dart';
+import '../l10n/tr.dart';
 import 'design.dart' show portraitBackdrop;
 
 const _maxPhotoBytes = 20 * 1024 * 1024;
@@ -18,7 +19,7 @@ const _noSubject =
 Future<String?> pickPlayerPhoto() async {
   final result = await FilePicker.platform.pickFiles(
     type: FileType.image,
-    dialogTitle: 'Choose a player photo',
+    dialogTitle: tr('Choose a player photo'),
     allowCompression: false,
   );
   if (result == null) return null;

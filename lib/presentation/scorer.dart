@@ -1,6 +1,6 @@
 import '../domain/match_interruption.dart';
 import '../domain/unnamed_opposition.dart';
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import '../domain/scorebook.dart';
 import '../domain/cricket.dart';
 import 'ui.dart';
@@ -33,7 +33,7 @@ class Scorer extends StatelessWidget {
             content: Text('Delivery could not be saved. $e'),
             action: book.revision == revision
                 ? SnackBarAction(
-                    label: 'Retry',
+                    label: tr('Retry'),
                     onPressed: () => append(event, expected: revision),
                   )
                 : null,
@@ -90,8 +90,8 @@ class Scorer extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: TextFormField(
                       initialValue: detail,
-                      decoration: const InputDecoration(
-                        labelText: 'Reason for stopping',
+                      decoration: InputDecoration(
+                        labelText: tr('Reason for stopping'),
                       ),
                       onChanged: (v) => set(() => detail = v),
                     ),
@@ -431,13 +431,13 @@ class Scorer extends StatelessWidget {
         actions: [
           if (cs.isNotEmpty)
             IconButton(
-              tooltip: 'Share scorecard',
+              tooltip: tr('Share scorecard'),
               onPressed: () => go(c, ShareMatch(day, id)),
               icon: const Icon(Icons.ios_share_rounded, size: 21),
             ),
           if (menu.isNotEmpty)
             PopupMenuButton<String>(
-              tooltip: 'Match options',
+              tooltip: tr('Match options'),
               onSelected: (v) => switch (v) {
                 'ruling' => extra(c, card!, 'Umpire ruling'),
                 'team' => identifyTeam(c, summary),

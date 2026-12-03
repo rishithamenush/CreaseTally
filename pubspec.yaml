@@ -7,6 +7,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   sqflite: ^2.4.2
   flutter_svg: ^2.2.4
   file_picker: ^8.3.7
@@ -22,7 +24,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/art/creasetally-logo.png
+    - assets/art/creasetally-logo.svg
     - assets/art/creasetally-mark.svg
+    - assets/art/creasetally-mark-color.svg
     - assets/art/default-player.svg
     - assets/art/players/
     - assets/fonts/LICENSE.txt

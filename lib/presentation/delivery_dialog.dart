@@ -1,5 +1,5 @@
 import '../domain/unnamed_opposition.dart';
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import '../domain/cricket.dart';
 import 'ui.dart';
 
@@ -84,7 +84,7 @@ Future<RowData?> ballDialog(
                     child: TextFormField(
                       initialValue: runs,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Runs'),
+                      decoration: InputDecoration(labelText: tr('Runs')),
                       onChanged: (s) => set(() => runs = s),
                     ),
                   ),
@@ -266,8 +266,8 @@ Future<RowData?> rulingDialog(
               children: [
                 TextFormField(
                   initialValue: reason,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason for the ruling',
+                  decoration: InputDecoration(
+                    labelText: tr('Reason for the ruling'),
                   ),
                   onChanged: (s) => set(() => reason = s),
                 ),
@@ -281,7 +281,7 @@ Future<RowData?> rulingDialog(
                     child: TextFormField(
                       initialValue: values[f.key],
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: f.value),
+                      decoration: InputDecoration(labelText: tr(f.value)),
                       onChanged: (s) => set(() => values[f.key] = s),
                     ),
                   ),

@@ -3,6 +3,7 @@
 //
 //   flutter test tool/screens/screens_test.dart --update-goldens
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:creasetally/domain/cricket.dart';
 import 'package:creasetally/domain/unnamed_opposition.dart';
@@ -13,6 +14,7 @@ import 'package:creasetally/presentation/scorer.dart';
 import 'package:creasetally/presentation/setup.dart';
 import 'package:creasetally/presentation/match_poster.dart';
 import 'package:creasetally/presentation/share_match.dart';
+import 'package:creasetally/presentation/splash.dart';
 import 'package:creasetally/domain/scorebook.dart';
 import 'package:creasetally/presentation/ui.dart';
 import 'package:flutter/material.dart' hide Card;
@@ -28,6 +30,19 @@ Future<void> loadFonts() async {
       loader.addFont(rootBundle.load(font['asset'] as String));
     }
     await loader.load();
+  }
+  // The macOS Sinhala and Tamil fonts stand in for the phone's own.
+  for (final (family, file) in [
+    ('Noto Sans Sinhala', 'Sinhala Sangam MN.ttc'),
+    ('Noto Sans Tamil', 'Tamil Sangam MN.ttc'),
+  ]) {
+    final f = File('/System/Library/Fonts/Supplemental/$file');
+    if (f.existsSync()) {
+      final bytes = f.readAsBytesSync();
+      await (FontLoader(
+        family,
+      )..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+    }
   }
 }
 
@@ -189,8 +204,12 @@ void main() {
     int tab = -1,
     double height = 844,
     bool empty = false,
+    Language lang = Language.en,
     Future<void> Function()? before,
   }) async {
+    language.persist = false;
+    await language.set(lang);
+    addTearDown(() => language.set(Language.en));
     t.view.devicePixelRatio = 2;
     t.view.physicalSize = Size(390 * 2, height * 2);
     addTearDown(t.view.resetPhysicalSize);
@@ -227,6 +246,47 @@ void main() {
   }
 
   testWidgets('home', (t) => shoot(t, 'home', height: 2300));
+  testWidgets('splash', (t) async {
+    t.view.devicePixelRatio = 2;
+    t.view.physicalSize = const Size(390 * 2, 844 * 2);
+    addTearDown(t.view.resetPhysicalSize);
+    await t.pumpWidget(
+      MaterialApp(theme: appTheme(), home: const SplashView()),
+    );
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await t.pump(const Duration(seconds: 1));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('out/splash.png'),
+    );
+  });
+  testWidgets('settings', (t) => shoot(t, 'settings', tab: 3, height: 1300));
+  for (final l in [Language.si, Language.ta]) {
+    testWidgets(
+      'home_${l.code}',
+      (t) => shoot(t, 'home_${l.code}', lang: l, height: 2300),
+    );
+    testWidgets(
+      'roster_${l.code}',
+      (t) => shoot(t, 'roster_${l.code}', tab: 1, lang: l, height: 1500),
+    );
+    testWidgets(
+      'settings_${l.code}',
+      (t) => shoot(t, 'settings_${l.code}', tab: 3, lang: l, height: 1300),
+    );
+    testWidgets(
+      'scorer_${l.code}',
+      (t) => shoot(
+        t,
+        'scorer_${l.code}',
+        route: const Scorer('d1', 'g2'),
+        lang: l,
+        height: 2400,
+      ),
+    );
+  }
   testWidgets('home_empty', (t) => shoot(t, 'home_empty', empty: true));
   testWidgets('roster', (t) => shoot(t, 'roster', tab: 1, height: 1500));
   testWidgets('history', (t) => shoot(t, 'history', tab: 2));

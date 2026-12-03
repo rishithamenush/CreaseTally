@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import '../domain/cricket.dart';
 import '../domain/deletion.dart';
 import 'ui.dart';

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart' hide Card;
+import 'package:flutter/material.dart' hide Card, Text;
 import 'package:flutter_svg/flutter_svg.dart';
 import '../domain/cricket.dart';
 import '../domain/match_summary.dart';
@@ -133,6 +133,7 @@ class MatchPoster extends StatelessWidget {
       child: DefaultTextStyle(
         style: const TextStyle(
           fontFamily: 'Score Sans',
+          fontFamilyFallback: scriptFallback,
           color: Colors.white,
           decoration: TextDecoration.none,
         ),

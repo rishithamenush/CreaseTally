@@ -41,6 +41,7 @@ class Book extends ChangeNotifier {
     final saved = await repository.read();
     validateBook(saved.data);
     assignPlayerAvatars(rows(saved.data['players']));
+    sealMatches(saved.data);
     data = saved.data;
     revision = saved.revision;
     notifyListeners();
@@ -73,6 +74,7 @@ class Book extends ChangeNotifier {
           'Scorebook updated. Review the current score and retry.',
         );
       }
+      sealMatches(draft);
       data = draft;
       revision++;
     } finally {

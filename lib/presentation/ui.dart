@@ -1,6 +1,6 @@
 import 'design.dart';
 export 'design.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import '../composition.dart';
 export '../composition.dart' show book;
 
@@ -53,24 +53,7 @@ Future<bool> confirm(
 void go(BuildContext c, Widget page) =>
     Navigator.push(c, MaterialPageRoute<void>(builder: (_) => page));
 
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-String dateLabel(String iso) {
-  final d = DateTime.parse(iso);
-  return '${_months[d.month - 1]} ${d.day}, ${d.year}';
-}
+String dateLabel(String iso) => formatDate(DateTime.parse(iso));
 
 String plural(int n, String one, [String? many]) =>
     '$n ${n == 1 ? one : many ?? '${one}s'}';
@@ -80,8 +63,13 @@ Widget heading(String text, {Widget? trailing}) => Padding(
   padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
   child: Row(
     children: [
-      Expanded(child: Text(text, style: titleStyle(17))),
-      ?trailing,
+      Expanded(flex: 3, child: Text(text, style: titleStyle(17))),
+      // Longer languages could push a trailing button off a narrow screen.
+      if (trailing != null)
+        Flexible(
+          flex: 2,
+          child: Align(alignment: Alignment.centerRight, child: trailing),
+        ),
     ],
   ),
 );
@@ -202,10 +190,49 @@ Widget body(List<Widget> children, {Key? key}) => SafeArea(
     ),
   ),
 );
-Widget watch(Widget Function() build) => ListenableBuilder(
-  listenable: book,
-  builder: (_, _) => AbsorbPointer(absorbing: book.busy, child: build()),
-);
+final _bookAndLanguage = Listenable.merge([book, language]);
+
+/// Rebuilds when the scorebook changes or the language is switched.
+Widget watch(Widget Function() build) => _Watch(build);
+
+/// While another page covers this one (the scorer over the match centre, for
+/// example) changes are not built; the page catches up once, when it is
+/// shown again. Scoring a ball then rebuilds only the visible page.
+class _Watch extends StatefulWidget {
+  const _Watch(this.builder);
+  final Widget Function() builder;
+  @override
+  State<_Watch> createState() => _WatchState();
+}
+
+class _WatchState extends State<_Watch> {
+  bool _current = true;
+  @override
+  void initState() {
+    super.initState();
+    _bookAndLanguage.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _bookAndLanguage.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (_current) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Reading the route status makes this rebuild when the page on top
+    // closes, which picks up anything that changed meanwhile.
+    _current = ModalRoute.of(context)?.isCurrent ?? true;
+    return AbsorbPointer(absorbing: book.busy, child: widget.builder());
+  }
+}
 
 Widget pick(
   String label,
@@ -221,7 +248,7 @@ Widget pick(
     isExpanded: true,
     borderRadius: BorderRadius.circular(10),
     dropdownColor: surface,
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(labelText: tr(label)),
     items: [
       for (final id in options)
         DropdownMenuItem(
@@ -279,7 +306,7 @@ Widget deleteButton(
   String detail,
   void Function(Map<String, dynamic>) remove,
 ) => IconButton(
-  tooltip: 'Delete $kind',
+  tooltip: tr('Delete $kind'),
   visualDensity: VisualDensity.compact,
   icon: const Icon(Icons.delete_outline_rounded, size: 21, color: muted),
   onPressed: () async {

@@ -1,17 +1,17 @@
 import 'dart:async';
-import 'recycle_bin.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../domain/deletion.dart';
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
 import '../domain/scorebook.dart';
 import '../domain/cricket.dart';
 import 'ui.dart';
 import 'setup.dart';
 import 'match_centre.dart';
 import 'roster_page.dart';
+import 'scorer.dart';
+import 'settings_page.dart';
+import 'splash.dart';
 
 class Home extends StatefulWidget {
   final bool memory;
@@ -80,216 +80,283 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  Future<void> editClub() async {
-    var name = book.data['club'] as String;
-    final result = await showScoreSheet<String>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => ScoreSheet(
-          title: const Text('Club name'),
-          content: TextFormField(
-            initialValue: name,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Club name'),
-            onChanged: (v) => set(() => name = v),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: name.trim().isEmpty
-                  ? null
-                  : () => Navigator.pop(c, name.trim()),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result != null) {
-      await save((b) => b['club'] = result);
-    }
-  }
-
-  Future<void> backup(bool restore) async {
-    try {
-      if (!restore) {
-        final bytes = Uint8List.fromList(
-          utf8.encode(
-            jsonEncode({
-              'version': deletedItems(book.data).isEmpty ? 1 : 2,
-              'created': DateTime.now().toIso8601String(),
-              'book': book.data,
-            }),
-          ),
-        );
-        final path = await FilePicker.platform.saveFile(
-          dialogTitle: 'Save CreaseTally backup',
-          fileName: 'creasetally-backup.json',
-          bytes: bytes,
-        );
-        if (path != null) {
-          if (!Platform.isAndroid && !Platform.isIOS) {
-            await File(path).writeAsBytes(bytes, flush: true);
-          }
-          notice('Backup saved');
-        }
-        return;
-      }
-      final f = await FilePicker.platform.pickFiles(withData: true);
-      if (f == null) {
-        return;
-      }
-      final envelope = jsonDecode(utf8.decode(f.files.single.bytes!));
-      require(
-        [1, 2].contains(envelope['version']),
-        'Unsupported backup version',
-      );
-      final data = envelope['book'] as RowData;
-      validateBook(data);
-      final count = rows(
-        data['days'],
-      ).fold<int>(0, (n, d) => n + rows(d['matches']).length);
-      if (mounted &&
-          await confirm(
-            context,
-            'Restore this scorebook?',
-            '${data['club']} · $count matches\nBackup from ${dateLabel(envelope['created'])}. Restoring replaces the scorebook on this device.',
-            'Restore',
-          )) {
-        if (await save((b) {
-          b.clear();
-          b.addAll(data);
-        })) {
-          notice('Scorebook restored');
+  /// Matchday currently live or paused, for the top bar's live shortcut.
+  (RowData, RowData)? liveMatch(List<RowData> days) {
+    for (final d in days.where((d) => !d['closed'])) {
+      for (final m in rows(d['matches']).reversed) {
+        if (m['state'] == 'Live' || m['state'] == 'Paused') {
+          return (d, m);
         }
       }
-    } catch (e) {
-      notice('Backup could not be completed. $e');
     }
+    return null;
   }
-
-  Widget history(List<RowData> days) => body([
-    heading('Matchday history'),
-    if (days.isEmpty)
-      emptyState(
-        Icons.history_rounded,
-        'Nothing here yet',
-        'Saved matchdays and their scorecards appear here.',
-      )
-    else
-      Group([for (final d in days) dayTile(context, d, allowDelete: true)]),
-  ]);
 
   @override
   Widget build(BuildContext context) => FutureBuilder(
     future: loaded,
-    builder: (c, s) {
-      if (s.hasError) {
-        return page('Open scorebook', [
-          const SizedBox(height: 12),
-          emptyState(
-            Icons.error_outline_rounded,
-            'Could not open the scorebook',
-            '${s.error}',
-            cta: action(
-              'Retry',
-              Icons.refresh_rounded,
-              () => setState(() => loaded = book.open()),
-            ),
-          ),
-        ]);
-      }
-      if (s.connectionState != ConnectionState.done) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      }
-      return watch(() {
-        final days = book.days.reversed.toList(),
-            active = days.where((d) => !d['closed']).firstOrNull;
-        return Scaffold(
-          appBar: AppBar(
-            titleSpacing: 16,
-            title: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    'assets/art/creasetally-logo.png',
-                    width: 30,
-                    height: 30,
-                    excludeFromSemantics: true,
-                  ),
+    builder: (c, s) => AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      child: s.hasError
+          ? page('Open scorebook', [
+              const SizedBox(height: 12),
+              emptyState(
+                Icons.error_outline_rounded,
+                'Could not open the scorebook',
+                '${s.error}',
+                cta: action(
+                  'Retry',
+                  Icons.refresh_rounded,
+                  () => setState(() => loaded = book.open()),
                 ),
-                const SizedBox(width: 10),
-                const Flexible(
-                  child: Text('CreaseTally', overflow: TextOverflow.ellipsis),
-                ),
-              ],
-            ),
-            actions: [
-              PopupMenuButton<String>(
-                tooltip: 'Scorebook settings',
-                onSelected: (v) {
-                  if (v == 'bin') {
-                    go(context, const RecycleBin());
-                  } else if (v == 'club') {
-                    editClub();
-                  } else {
-                    backup(v == 'restore');
+              ),
+            ])
+          : s.connectionState != ConnectionState.done
+          ? const SplashView()
+          : watch(() {
+              final days = book.days.reversed.toList(),
+                  active = days.where((d) => !d['closed']).firstOrNull,
+                  live = liveMatch(days);
+              void open(int i) => setState(() => tab = i);
+              return PopScope(
+                canPop: tab == 0,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) {
+                    open(0);
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'bin', child: Text('Recently deleted')),
-                  PopupMenuItem(value: 'club', child: Text('Edit club name')),
-                  PopupMenuItem(value: 'backup', child: Text('Export backup')),
-                  PopupMenuItem(
-                    value: 'restore',
-                    child: Text('Restore backup'),
+                child: Scaffold(
+                  appBar: BrandBar(
+                    title: _tabs[tab].$1,
+                    actions: [
+                      if (tab == 0 && live != null)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: _LiveShortcut(live.$1, live.$2),
+                        ),
+                    ],
                   ),
-                ],
+                  body: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: KeyedSubtree(
+                      key: ValueKey(tab),
+                      child: switch (tab) {
+                        0 => MatchCentre(
+                          days: days,
+                          active: active,
+                          openTab: open,
+                        ),
+                        1 => const RosterPage(),
+                        2 => HistoryPage(days),
+                        _ => const SettingsPage(),
+                      },
+                    ),
+                  ),
+                  bottomNavigationBar: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      border: Border(top: BorderSide(color: line)),
+                    ),
+                    child: NavigationBar(
+                      selectedIndex: tab,
+                      onDestinationSelected: open,
+                      destinations: [
+                        for (final (label, icon, selected) in _tabs)
+                          NavigationDestination(
+                            icon: Icon(icon),
+                            selectedIcon: Icon(selected),
+                            label: tr(label),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+    ),
+  );
+}
+
+const _tabs = [
+  ('Match centre', Icons.sports_cricket_outlined, Icons.sports_cricket),
+  ('Roster', Icons.groups_outlined, Icons.groups),
+  ('History', Icons.history_rounded, Icons.history_rounded),
+  ('Settings', Icons.settings_outlined, Icons.settings),
+];
+
+/// Top bar for the main tabs: the full-colour mark, a small two-tone
+/// wordmark and the page name. No boxed logo, no overflow menu.
+class BrandBar extends StatelessWidget implements PreferredSizeWidget {
+  const BrandBar({required this.title, this.actions = const [], super.key});
+  final String title;
+  final List<Widget> actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    toolbarHeight: 64,
+    titleSpacing: 16,
+    backgroundColor: canvas,
+    systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
+      statusBarColor: Colors.transparent,
+    ),
+    title: Row(
+      children: [
+        SvgPicture.asset(
+          'assets/art/creasetally-mark-color.svg',
+          width: 34,
+          height: 34,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text.rich(
+                const TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'CREASE',
+                      style: TextStyle(color: ink2),
+                    ),
+                    TextSpan(
+                      text: 'TALLY',
+                      style: TextStyle(color: brand),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.4,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: titleStyle(20),
               ),
             ],
           ),
-          body: switch (tab) {
-            0 => MatchCentre(
-              days: days,
-              active: active,
-              openTab: (i) => setState(() => tab = i),
+        ),
+      ],
+    ),
+    actions: actions,
+  );
+}
+
+/// Red pill in the top bar that jumps back into a live match.
+class _LiveShortcut extends StatelessWidget {
+  const _LiveShortcut(this.day, this.match);
+  final RowData day, match;
+  @override
+  Widget build(BuildContext context) {
+    final paused = match['state'] == 'Paused';
+    return Material(
+      color: paused ? amberTint : live,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => go(context, Scorer(day['id'], match['id'])),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                paused ? Icons.pause_rounded : Icons.circle,
+                size: paused ? 16 : 8,
+                color: paused ? amber : Colors.white,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                paused ? 'Paused' : 'LIVE',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .4,
+                  color: paused ? amber : Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Every matchday, grouped by month, newest first.
+class HistoryPage extends StatelessWidget {
+  const HistoryPage(this.days, {super.key});
+
+  /// Newest first.
+  final List<RowData> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = [for (final d in days) ...rows(d['matches'])];
+    final results = matches.where((m) => m['state'] == 'Confirmed').length;
+    final months = <String, List<RowData>>{};
+    for (final d in days) {
+      final date = DateTime.parse(d['date']);
+      months.putIfAbsent(monthYear(date), () => []).add(d);
+    }
+    return body([
+      const SizedBox(height: 6),
+      PitchPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'ARCHIVE',
+              style: TextStyle(
+                color: boardText,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: .6,
+              ),
             ),
-            1 => const RosterPage(),
-            _ => history(days),
-          },
-          bottomNavigationBar: DecoratedBox(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: line)),
+            const SizedBox(height: 3),
+            Text(
+              'Matchday history',
+              style: titleStyle(22, color: Colors.white),
             ),
-            child: NavigationBar(
-              selectedIndex: tab,
-              onDestinationSelected: (i) => setState(() => tab = i),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.sports_cricket_outlined),
-                  selectedIcon: Icon(Icons.sports_cricket),
-                  label: 'Match centre',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.groups_outlined),
-                  selectedIcon: Icon(Icons.groups),
-                  label: 'Roster',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history_rounded),
-                  label: 'History',
-                ),
-              ],
+            const SizedBox(height: 18),
+            boardStats([
+              ('${days.length}', days.length == 1 ? 'Matchday' : 'Matchdays'),
+              ('${matches.length}', matches.length == 1 ? 'Match' : 'Matches'),
+              ('$results', results == 1 ? 'Result' : 'Results'),
+            ]),
+          ],
+        ),
+      ),
+      if (days.isEmpty)
+        emptyState(
+          Icons.history_rounded,
+          'Nothing here yet',
+          'Saved matchdays and their scorecards appear here.',
+        )
+      else
+        for (final MapEntry(key: month, value: list) in months.entries) ...[
+          heading(
+            month,
+            trailing: Text(
+              plural(list.length, 'matchday'),
+              style: labelStyle.copyWith(fontSize: 13),
             ),
           ),
-        );
-      });
-    },
-  );
+          Group([for (final d in list) dayTile(context, d, allowDelete: true)]),
+        ],
+    ]);
+  }
 }
 
 /// Calendar-leaf date used to lead matchday rows.
@@ -306,20 +373,8 @@ Widget dateBadge(String iso) {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          const [
-            'JAN',
-            'FEB',
-            'MAR',
-            'APR',
-            'MAY',
-            'JUN',
-            'JUL',
-            'AUG',
-            'SEP',
-            'OCT',
-            'NOV',
-            'DEC',
-          ][d.month - 1],
+          monthShort(d.month).toUpperCase(),
+          maxLines: 1,
           style: const TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w700,
