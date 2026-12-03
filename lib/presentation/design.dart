@@ -337,32 +337,35 @@ class StatusPill extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(5),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (tone == Tone.live) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            if (tone == Tone.live)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Container(
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(right: 5),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 5),
+            TextSpan(text: text),
           ],
-          Text(
-            text,
-            style: TextStyle(
-              fontFamily: _family,
-              color: fg,
-              fontSize: 11,
-              height: 1.2,
-              fontWeight: FontWeight.w700,
-              letterSpacing: tone == Tone.live ? .6 : .1,
-            ),
-          ),
-        ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: _family,
+          color: fg,
+          fontSize: 11,
+          height: 1.2,
+          fontWeight: FontWeight.w700,
+          letterSpacing: tone == Tone.live ? .6 : .1,
+        ),
       ),
     );
   }

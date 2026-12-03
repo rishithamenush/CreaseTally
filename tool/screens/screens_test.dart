@@ -285,6 +285,27 @@ void main() {
     ),
   );
   testWidgets(
+    'ball_by_ball',
+    (t) => shoot(
+      t,
+      'ball_by_ball',
+      route: const Scorer('d1', 'g1'),
+      height: 1900,
+      before: () async {
+        final tile = find.text('Ball by ball').last;
+        await t.scrollUntilVisible(
+          tile,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.tap(tile);
+        await t.pumpAndSettle();
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
+  testWidgets(
     'bowler_pick',
     (t) =>
         shoot(t, 'bowler_pick', route: const Scorer('d1', 'g3'), height: 1200),

@@ -6,6 +6,7 @@ import '../domain/scorebook.dart';
 import '../domain/cricket.dart';
 import 'ui.dart';
 import '../application/match_scoring.dart';
+import 'ball_by_ball.dart';
 import 'delivery_dialog.dart';
 import 'match_scoreboard.dart';
 import '../domain/match_summary.dart';
@@ -397,50 +398,11 @@ class Scorer extends StatelessWidget {
               isUnnamedOpponent(innings.bowling.keys.first),
           ended: innings.finished || m['state'] == 'Abandoned',
         ),
-        Surface(
-          padding: EdgeInsets.zero,
-          child: ExpansionTile(
-            title: Text(
-              'Ball by ball · ${innings.history.length}',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-            childrenPadding: const EdgeInsets.only(bottom: 6),
-            children: [
-              for (final e in innings.history.reversed)
-                ListTile(
-                  dense: true,
-                  leading: SizedBox(
-                    width: 74,
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 34,
-                          child: Text(e.number, style: numStyle(13)),
-                        ),
-                        BallDot(e.chip, size: 30),
-                      ],
-                    ),
-                  ),
-                  title: Text(
-                    '${book.name(e.bowler)} to ${book.name(e.striker)}',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${e.total}/${e.wickets} · Bowler +${e.charge}${e.credit ? ' · Wicket credited' : ''}${e.event['fielder'] == null ? '' : ' · Fielder: ${book.name(e.event['fielder'])}'}',
-                  ),
-                  trailing: m['state'] == 'Abandoned' || m['state'] == 'Paused'
-                      ? null
-                      : IconButton(
-                          tooltip: 'Correct delivery',
-                          icon: const Icon(Icons.edit_outlined, size: 19),
-                          onPressed: () => correct(c, i, e),
-                        ),
-                ),
-            ],
-          ),
+        BallByBall(
+          card: innings,
+          onEdit: m['state'] == 'Abandoned' || m['state'] == 'Paused'
+              ? null
+              : (e) => correct(c, i, e),
         ),
         const SizedBox(height: 8),
       ],
